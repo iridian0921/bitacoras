@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#23484b">
+<title>Notas informativas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="comun.css">
+<style>
+input.plain{font:500 16px var(--fb);padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+.formg{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:center}
+.formg input{width:100%;min-width:0}
+@media (max-width:480px){.formg{grid-template-columns:minmax(0,1fr);gap:4px}.formg label{margin-top:6px;font-size:14px;color:var(--muted)}}
+/* barras de sección como en el formato impreso */
+.barra{background:#b00000;color:#fff;font:700 15px var(--fb);letter-spacing:.3px;padding:6px 10px;border-radius:6px 6px 0 0;margin:0}
+.secc{border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:var(--surface);padding:10px;margin-bottom:14px}
+.punto{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:start;margin-bottom:6px}
+.punto .n{font:700 15px var(--fb);padding-top:10px;color:var(--muted);text-align:right}
+.punto textarea{min-height:44px;resize:none;overflow:hidden;line-height:1.35}
+.punto .acc{display:flex;flex-direction:column;gap:2px}
+.ib{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;width:34px;height:30px;font:600 15px var(--fb);cursor:pointer;padding:0}
+.ib:disabled{opacity:.35;cursor:default}
+.ib.x{color:var(--bad)}
+.frases{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.frases button{border:1px dashed var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;font:500 14px var(--fb);cursor:pointer;text-align:left;max-width:100%}
+.fotosg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.fotosg .ft{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.fotosg img{width:100%;height:150px;object-fit:contain;background:#000;border-radius:6px;cursor:zoom-in}
+.fotosg input{width:100%;min-width:0;font-size:14px;padding:7px}
+.fotosg .row{justify-content:space-between}
+.firmasg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.firmasg .fb{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)}
+.firmasg .fimg{height:90px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px dashed var(--line);border-radius:6px;margin:8px 0}
+.firmasg .fimg img{max-height:84px;max-width:95%}
+.firmasg .fimg span{color:#6a7784;font-size:14px}
+.revi{display:grid;gap:4px;font-size:14px}
+.revi div{padding:6px 10px;border-radius:6px;background:var(--warnbg)}
+.revi div.ok{background:var(--okbg)}
+.edhd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.edst{font-size:14px;color:var(--muted)}
+.edst.pend{color:var(--bad);font-weight:600}
+.barraacc{position:sticky;bottom:0;z-index:4;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.lista{display:grid;gap:10px}
+.nota-c{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.nota-c h3{margin:0 0 4px;font:700 18px/1.2 var(--fb)}
+.nota-c .row{margin-top:8px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--line);color:var(--ink)}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.warn{background:var(--warnbg);color:var(--ink)}
+#firmaDlg{width:min(94vw,640px)}
+#firmaCv{width:100%;height:220px;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none;display:block}
+.fmt{display:grid;grid-template-columns:1fr;gap:4px}
+.fmt label{font-size:14px;color:var(--muted);margin-top:6px}
+.fmt input{width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a href="index.html" class="homelink noprint">← Bitácoras</a>
+  <h1>Notas informativas</h1>
+  <div class="sub">Llena el formato de nota informativa con fotos y firmas, y sácalo en PDF. Funciona sin internet.</div>
+</header>
+<nav role="tablist">
+  <button role="tab" data-tab="cap" aria-selected="true">Nota</button>
+  <button role="tab" data-tab="lst" aria-selected="false">Mis notas</button>
+  <button role="tab" data-tab="inf" aria-selected="false">Vista / PDF</button>
+  <button role="tab" data-tab="cfg" aria-selected="false">Ajustes</button>
+</nav>
+<div id="storeNote" class="note hidden"></div>
+<div id="bakWarn" class="note hidden"></div>
+<button type="button" id="syncBar" class="sync-bar noprint hidden"></button>
+
+<section id="cap" class="on">
+  <div class="edhd"><h2 id="edTit">Nueva nota</h2><span class="edst" id="edSt"></span></div>
+  <div id="draftNote" class="note hidden"></div>
+  <div id="editor"></div>
+  <div class="barraacc noprint">
+    <div class="row">
+      <button class="btn" id="saveBtn" type="button">Guardar nota</button>
+      <button class="btn sec" id="verBtn" type="button">Vista / PDF</button>
+      <button class="btn sec" id="nuevaBtn" type="button">Nueva nota</button>
+    </div>
+    <div class="status" id="saveStatus"></div>
+  </div>
+</section>
+
+<section id="lst">
+  <h2>Mis notas</h2>
+  <div class="row">
+    <input class="plain" id="busca" type="search" placeholder="Buscar por título, OT, sitio o fecha" style="flex:1;min-width:200px" aria-label="Buscar notas">
+    <button class="btn sec" id="csvBtn" type="button">Exportar a Excel (CSV)</button>
+  </div>
+  <p class="muted" id="lstInfo"></p>
+  <div class="lista" id="lista"></div>
+</section>
+
+<section id="inf">
+  <h2 class="noprint">Vista / PDF</h2>
+  <div class="card noprint">
+    <div class="formg"><label for="repNota">Nota</label><select id="repNota"></select></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="repGen">Generar vista</button></div>
+    <div class="row hidden" id="repAcc" style="margin-top:10px">
+      <button class="btn sec" id="repPrint">Imprimir / PDF</button>
+      <button class="btn sec" id="repHtml">Descargar HTML</button>
+      <button class="btn sec" id="repShare">Compartir resumen</button>
+      <button class="btn sec" id="repCopy">Copiar resumen</button>
+    </div>
+    <div class="status" id="repStatus"></div>
+    <p class="muted" style="margin-bottom:0">Para el PDF: «Imprimir / PDF» → «Guardar como PDF», tamaño Carta. El resumen es texto para WhatsApp o correo.</p>
+  </div>
+  <div id="rep"></div>
+</section>
+
+<section id="cfg">
+  <h2>Formato</h2>
+  <div class="card">
+    <p class="muted" style="margin-top:0">Encabezado del formato impreso. El logo es el mismo de los demás informes (pantalla de inicio → «Logo de los informes»).</p>
+    <div class="fmt">
+      <label for="fCod">Código del formato</label><input class="plain" id="fCod">
+      <label for="fTit">Nombre del documento</label><input class="plain" id="fTit">
+      <label for="fLey">Leyenda bajo el encabezado</label><input class="plain" id="fLey">
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="fmtSave" type="button">Guardar formato</button></div>
+    <div class="status" id="fmtStatus"></div>
+  </div>
+  <h2>Compartir con el equipo</h2>
+  <div class="card" id="syncCard"></div>
+  <h2>Respaldo</h2>
+  <div class="card">
+    <p class="muted" style="margin-top:0">Los datos viven en este navegador. Descarga un respaldo cada semana. Las fotos y firmas no se incluyen (si compartes con el equipo, quedan en Drive).</p>
+    <div class="row">
+      <button class="btn" id="bakBtn" type="button">Descargar respaldo</button>
+      <label class="btn sec filebtn">Restaurar respaldo<input type="file" id="restore" accept=".json,application/json"></label>
+    </div>
+    <div class="status" id="bakStatus"></div>
+    <p class="muted" id="lastBak"></p>
+    <p class="muted" id="usage"></p>
+  </div>
+</section>
+</div>
+
+<dialog id="dlg"><img id="dlgImg" alt="Foto"><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sec" id="dlgClose" type="button">Cerrar</button></div></dialog>
+<dialog id="firmaDlg">
+  <h3 style="margin:0 0 6px" id="firmaTit">Firma</h3>
+  <p class="muted" style="margin:0 0 8px">Firma con el dedo dentro del recuadro. Gira el teléfono si necesitas más espacio.</p>
+  <canvas id="firmaCv"></canvas>
+  <div class="row" style="justify-content:space-between;margin-top:10px">
+    <button class="btn sec" id="firmaLimpia" type="button">Limpiar</button>
+    <div class="row"><button class="btn sec" id="firmaCancela" type="button">Cancelar</button><button class="btn" id="firmaOk" type="button">Usar firma</button></div>
+  </div>
+</dialog>
+
+<script src="comun.js"></script>
+<script>
+(() => {
+const {$, esc, stamp, download, descargarCSV, estado, nuevoId} = Comun;
+
+/* ================= formato ================= */
+const SECS = [
+  {k:"ant",  n:1, t:"ANTECEDENTES", ph:"Qué pasó, cuándo y dónde"},
+  {k:"diag", n:2, t:"DIAGNÓSTICO",  ph:"Qué se revisó y qué se encontró"},
+  {k:"acc",  n:3, t:"ACCIONES",     ph:"Qué se hizo"},
+  {k:"conc", n:4, t:"CONCLUSIONES", ph:"Cómo quedó el sistema"}];
+/* Datos generales en el orden del formato: dos por renglón. */
+const DG = [["titulo","Título"],["ot","OT"],["sitio","Sitio"],["area","Área"],["ubic","Ubicación"],["fecha","Fecha"],["emite","Emitido por"],["dirigido","Dirigido a"]];
+const RECORDAR = ["sitio","area","emite","dirigido"];
+const DEFAULTS = {codigo:"WD-MX-SAN-FRM-001V2", tituloDoc:"NOTA INFORMATIVA", leyenda:"Fecha emisión: 29/01/26; Fecha próxima revisión: 29/01/2027", ult:{}};
+const FIRMA_TXT = ["Elabora", "Revisa"];
+
+/* ================= almacenamiento ================= */
+const LS = "bitacora-notas-v1", LSD = LS + "-borrador";
+let P = {...DEFAULTS}, notas = [], lsOk = true;
+function load(){
+  try{ const o = JSON.parse(localStorage.getItem(LS) || "{}"); notas = o.notas || []; P = {...DEFAULTS, ...(o.cfg || {})}; P.ult = P.ult || {}; }
+  catch{ lsOk = false; }
+  ordenar();
+}
+function persist(){ try{ localStorage.setItem(LS, JSON.stringify({notas, cfg:P})); return true; }catch{ return false; } }
+const ordenar = () => notas.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || String(b.ts).localeCompare(String(a.ts)));
+const notaPorId = id => notas.find(n => n.id === id) || null;
+const fotos = Comun.fotosDB("bitacora-notas-fotos");
+/* Fotos y firmas de una nota: cada una es una imagen aparte en IndexedDB (y en Drive al compartir). */
+const imagenes = n => [...(n.fotos || []).map(f => f.k), ...(n.firmas || []).map(f => f.k)].filter(Boolean);
+const hoyISO = () => Comun.isoLocal().slice(0, 10);
+const fechaTxt = f => /^\d{4}-\d{2}-\d{2}$/.test(f || "") ? f.split("-").reverse().join("/") : (f || "");
+const clon = o => JSON.parse(JSON.stringify(o));
+const META = ["srv", "srvUpd", "imgSrv", "foto", "fotoSrv", "autor", "editor", "upd"];
+/* Lo que se compara para saber si hay cambios sin guardar. */
+const contenido = n => { const c = clon(n); META.forEach(k => delete c[k]); for (const s of SECS) c.sec[s.k] = (c.sec[s.k] || []).map(x => x.trim()).filter(Boolean); return JSON.stringify(c); };
+
+function nueva(){
+  const u = P.ult || {};
+  return {id:nuevoId("n"), ts:new Date().toISOString(), titulo:"", ot:"", sitio:u.sitio || "", area:u.area || "", ubic:"", fecha:hoyISO(),
+    emite:u.emite || "", dirigido:u.dirigido || "", sec:{ant:[""], diag:[""], acc:[""], conc:[""]}, fotos:[],
+    firmas:[0, 1].map(i => ({nombre:u.firmas?.[i]?.nombre || "", cargo:u.firmas?.[i]?.cargo || "", k:""}))};
+}
+/* Para editar: copia con al menos un renglón vacío por sección. */
+function paraEditar(n){
+  const e = clon(n); META.forEach(k => delete e[k]);
+  e.sec = e.sec || {}; for (const s of SECS){ e.sec[s.k] = (e.sec[s.k] || []).slice(); if (!e.sec[s.k].length) e.sec[s.k].push(""); }
+  e.fotos = e.fotos || []; e.firmas = [0, 1].map(i => ({nombre:"", cargo:"", k:"", ...(e.firmas?.[i] || {})}));
+  return e;
+}
+
+/* ================= revisión ================= */
+function revisar(n){
+  const f = [];
+  if (!String(n.titulo || "").trim()) f.push("Falta el título.");
+  if (!String(n.ot || "").trim()) f.push("Falta la OT.");
+  if (!n.fecha) f.push("Falta la fecha.");
+  if (!String(n.emite || "").trim()) f.push("Falta quién la emite.");
+  if (!String(n.dirigido || "").trim()) f.push("Falta a quién va dirigida.");
+  for (const s of SECS) if (!(n.sec?.[s.k] || []).some(x => x.trim())) f.push(`${s.n}. ${cap(s.t)} está vacía.`);
+  if (!(n.fotos || []).length) f.push("No tiene fotos en la memoria fotográfica.");
+  (n.firmas || []).forEach((x, i) => { if (!x.nombre?.trim()) f.push(`Falta el nombre de quien ${FIRMA_TXT[i].toLowerCase()}.`); else if (!x.k) f.push(`Falta la firma de ${x.nombre.trim()}.`); });
+  return f;
+}
+const cap = t => t.charAt(0) + t.slice(1).toLowerCase();
+
+/* ================= editor ================= */
+let ed = null, baseId = null;          // nota en edición y la nota guardada que edita (null = nueva)
+let edBase = null;                       // contenido de esa nota cuando se abrió o guardó aquí
+const urls = new Map();                  // miniaturas: clave → objectURL
+const pendDel = new Set();               // imágenes nuevas de este borrador (se borran si se descarta)
+function estaGuardada(){ const b = baseId && notaPorId(baseId); return b ? contenido(b) === contenido(ed) : false; }
+let tBorr = null;
+function cambio(){
+  clearTimeout(tBorr);
+  tBorr = setTimeout(() => { try{ localStorage.setItem(LSD, JSON.stringify({ed, baseId, edBase, pend:[...pendDel]})); }catch{} }, 300);
+  pintarEstado();
+}
+function pintarEstado(){
+  const b = baseId && notaPorId(baseId), st = $("#edSt");
+  $("#edTit").textContent = b ? "Editar nota" : "Nueva nota";
+  if (!b){ st.textContent = "Sin guardar"; st.className = "edst pend"; }
+  else if (estaGuardada()){ st.textContent = "Guardada ✓"; st.className = "edst"; }
+  else if (edBase !== null && contenido(b) !== edBase){ st.textContent = `${b.editor && b.editor !== sync.autor() ? b.editor : "Otra persona"} cambió esta nota mientras la editabas: si guardas, se queda tu versión`; st.className = "edst pend"; }
+  else { st.textContent = "Cambios sin guardar"; st.className = "edst pend"; }
+  pintarRevision();
+}
+
+function opcionesDe(campo){
+  const c = new Map();
+  for (const n of notas){ const v = String(n[campo] || "").trim(); if (v) c.set(v, (c.get(v) || 0) + 1); }
+  return [...c.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 30);
+}
+/* Siguiente OT con el patrón de la última: AAAA-MM-…-n → año y mes actuales y n + 1. */
+function otSugerida(){
+  const ult = notas.map(n => String(n.ot || "")).find(o => /^\d{4}-\d{2}-.+-\d+$/.test(o));
+  if (!ult) return "";
+  const m = ult.match(/^\d{4}-\d{2}-(.+)-(\d+)$/), h = hoyISO();
+  return `${h.slice(0, 4)}-${h.slice(5, 7)}-${m[1]}-${+m[2] + 1}`;
+}
+function frasesDe(k){
+  const c = new Map(), ya = new Set((ed.sec[k] || []).map(x => x.trim()));
+  for (const n of notas) for (const x of n.sec?.[k] || []){ const t = x.trim(); if (t && !ya.has(t)) c.set(t, (c.get(t) || 0) + 1); }
+  return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
+}
+function firmasConocidas(){
+  const c = new Map();
+  for (const n of notas) for (const f of n.firmas || []) if (f.nombre?.trim()) c.set(f.nombre.trim(), f.cargo || "");
+  return c;
+}
+
+function render(){
+  const otS = otSugerida(), conocidas = firmasConocidas();
+  const dl = (id, vals) => `<datalist id="${id}">${vals.map(v => `<option value="${esc(v)}">`).join("")}</datalist>`;
+  const campo = ([k, l]) => k === "fecha"
+    ? `<label for="dg-${k}">${l}</label><input class="plain" type="date" id="dg-${k}" data-f="${k}" value="${esc(ed[k])}">`
+    : `<label for="dg-${k}">${l}</label><input class="plain" id="dg-${k}" data-f="${k}" value="${esc(ed[k])}" list="dl-${k}" autocomplete="off"${k === "titulo" ? ' placeholder="Ej. Falla PLC re-transferencia rama A y B"' : k === "ot" && otS ? ` placeholder="${esc(otS)}"` : ""}>`;
+  $("#editor").innerHTML = `
+  <h3 class="barra">DATOS GENERALES</h3>
+  <div class="secc"><div class="formg">${DG.map(campo).join("")}</div>
+    ${DG.filter(([k]) => k !== "fecha").map(([k]) => dl("dl-" + k, k === "ot" ? [otS, ...opcionesDe("ot")].filter(Boolean) : opcionesDe(k))).join("")}
+  </div>
+  ${SECS.map(s => `<h3 class="barra">${s.n}.- ${s.t}</h3><div class="secc" id="sec-${s.k}">${htmlSec(s)}</div>`).join("")}
+  <h3 class="barra">5.- MEMORIA FOTOGRÁFICA</h3>
+  <div class="secc">
+    <div class="row">
+      <label class="btn sec filebtn">📷 Tomar foto<input type="file" id="fotoCam" accept="image/*" capture="environment"></label>
+      <label class="btn sec filebtn">🖼 Galería<input type="file" id="fotoGal" accept="image/*" multiple></label>
+    </div>
+    <div class="status" id="fotoSt"></div>
+    <div class="fotosg" id="fotosg"></div>
+  </div>
+  <h3 class="barra">FIRMAS</h3>
+  <div class="secc"><div class="firmasg" id="firmasg"></div>${dl("dl-fnom", [...conocidas.keys()])}${dl("dl-fcar", [...new Set(conocidas.values())].filter(Boolean))}</div>
+  <div class="card"><h3 style="margin-top:0">Revisión antes de emitir</h3><div class="revi" id="revi"></div></div>`;
+  pintarFotos(); pintarFirmas(); pintarEstado(); crecer();
+}
+function htmlSec(s){
+  const L = ed.sec[s.k], fr = frasesDe(s.k);
+  return L.map((t, i) => `<div class="punto"><span class="n">${s.n}.${i + 1}</span>
+      <textarea data-sec="${s.k}" data-i="${i}" rows="1" placeholder="${i === 0 ? esc(s.ph) : ""}" aria-label="${s.n}.${i + 1}">${esc(t)}</textarea>
+      <span class="acc"><button type="button" class="ib" data-acc="up" data-sec="${s.k}" data-i="${i}" aria-label="Subir"${i === 0 ? " disabled" : ""}>↑</button><button type="button" class="ib" data-acc="dn" data-sec="${s.k}" data-i="${i}" aria-label="Bajar"${i === L.length - 1 ? " disabled" : ""}>↓</button><button type="button" class="ib x" data-acc="del" data-sec="${s.k}" data-i="${i}" aria-label="Quitar">✕</button></span></div>`).join("")
+    + `<div class="row"><button type="button" class="btn sec" data-acc="add" data-sec="${s.k}">+ Punto ${s.n}.${L.length + 1}</button>
+       ${s.k === "ant" ? `<button type="button" class="btn sec" data-acc="hora" data-sec="${s.k}">🕒 Hora</button>` : ""}
+       ${fr.length ? `<button type="button" class="btn sec" data-acc="frases" data-sec="${s.k}">💬 Frases</button>` : ""}</div>
+     <div class="frases hidden" id="fr-${s.k}">${fr.map(t => `<button type="button" data-acc="frase" data-sec="${s.k}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
+}
+function pintarSec(k){
+  const s = SECS.find(x => x.k === k);
+  $("#sec-" + k).innerHTML = htmlSec(s); crecer($("#sec-" + k)); pintarEstado();
+}
+function crecer(cont = document){ cont.querySelectorAll(".punto textarea").forEach(t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }); }
+
+async function urlDe(k){
+  if (urls.has(k)) return urls.get(k);
+  const b = await fotos.get(k); if (!b) return "";
+  const u = URL.createObjectURL(b); urls.set(k, u); return u;
+}
+function pintarFotos(){
+  const F = ed.fotos, g = $("#fotosg");
+  g.innerHTML = F.length ? F.map((f, i) => `<div class="ft"><img data-k="${esc(f.k)}" data-foto="${esc(f.k)}" alt="Foto ${i + 1}">
+    <input class="plain" data-pie="${i}" value="${esc(f.pie || "")}" placeholder="Pie de foto (opcional)" aria-label="Pie de la foto ${i + 1}">
+    <div class="row"><span class="muted">Foto ${i + 1}</span><span class="row" style="gap:4px"><button type="button" class="ib" data-acc="fup" data-i="${i}" aria-label="Mover antes"${i === 0 ? " disabled" : ""}>←</button><button type="button" class="ib" data-acc="fdn" data-i="${i}" aria-label="Mover después"${i === F.length - 1 ? " disabled" : ""}>→</button><button type="button" class="ib x" data-acc="fdel" data-i="${i}" aria-label="Quitar foto">✕</button></span></div></div>`).join("")
+    : `<p class="muted" style="grid-column:1/-1;margin:0">Sin fotos. Se acomodan de 2 en 2 como en el formato.</p>`;
+  g.querySelectorAll("img[data-k]").forEach(async im => { im.src = await urlDe(im.dataset.k) || ""; if (!im.src) im.alt = "Foto no disponible en este teléfono"; });
+}
+function pintarFirmas(){
+  $("#firmasg").innerHTML = ed.firmas.map((f, i) => `<div class="fb"><b>${FIRMA_TXT[i]}</b>
+    <div class="fimg">${f.k ? `<img data-k="${esc(f.k)}" alt="Firma de ${esc(f.nombre || FIRMA_TXT[i])}">` : `<span>Sin firma</span>`}</div>
+    <div class="row"><button type="button" class="btn sec" data-acc="firmar" data-i="${i}">✍ ${f.k ? "Firmar de nuevo" : "Firmar"}</button>
+      <button type="button" class="btn sec hidden" data-acc="fusar" data-i="${i}">Usar firma guardada</button>
+      ${f.k ? `<button type="button" class="linkbtn" data-acc="fquitar" data-i="${i}">Quitar firma</button>` : ""}</div>
+    <div class="fmt"><label for="fn-${i}">Nombre</label><input class="plain" id="fn-${i}" data-firma="${i}" data-c="nombre" value="${esc(f.nombre)}" list="dl-fnom" placeholder="Ing. Nombre Apellido" autocomplete="off">
+    <label for="fc-${i}">Cargo</label><input class="plain" id="fc-${i}" data-firma="${i}" data-c="cargo" value="${esc(f.cargo)}" list="dl-fcar" placeholder="Ej. Monitorista BMS CTOS I" autocomplete="off"></div></div>`).join("");
+  $("#firmasg").querySelectorAll("img[data-k]").forEach(async im => { im.src = await urlDe(im.dataset.k) || ""; });
+  ed.firmas.forEach((f, i) => revisarFirmaGuardada(i));
+}
+/* Cada persona puede reutilizar su última firma en este teléfono. */
+const claveFirma = nombre => "__firma__" + nombre.trim().toLowerCase();
+async function revisarFirmaGuardada(i){
+  const f = ed.firmas[i], b = $(`#firmasg [data-acc="fusar"][data-i="${i}"]`);
+  if (!b) return;
+  b.classList.toggle("hidden", !(f.nombre?.trim() && !f.k && await fotos.has(claveFirma(f.nombre))));
+}
+function pintarRevision(){
+  const box = $("#revi"); if (!box) return;
+  const f = revisar(ed);
+  box.innerHTML = f.length ? f.map(t => `<div>${esc(t)}</div>`).join("") : `<div class="ok">Completa: lista para emitir.</div>`;
+}
+
+/* --- eventos del editor --- */
+$("#editor").addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.f){ ed[t.dataset.f] = t.value; }
+  else if (t.dataset.sec){ ed.sec[t.dataset.sec][+t.dataset.i] = t.value; t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+  else if (t.dataset.pie !== undefined){ ed.fotos[+t.dataset.pie].pie = t.value; }
+  else if (t.dataset.firma !== undefined){
+    const i = +t.dataset.firma; ed.firmas[i][t.dataset.c] = t.value;
+    // al elegir un nombre conocido se completa su cargo
+    if (t.dataset.c === "nombre"){ const c = firmasConocidas().get(t.value.trim()); if (c && !ed.firmas[i].cargo){ ed.firmas[i].cargo = c; $("#fc-" + i).value = c; } revisarFirmaGuardada(i); }
+  } else return;
+  cambio();
+});
+let ultimoTexto = null;
+$("#editor").addEventListener("focusin", e => { if (e.target.matches("textarea[data-sec]")) ultimoTexto = e.target; });
+$("#editor").addEventListener("click", async e => {
+  const b = e.target.closest("[data-acc]"); if (!b) return;
+  const k = b.dataset.sec, i = +b.dataset.i, L = k ? ed.sec[k] : null;
+  switch (b.dataset.acc){
+    case "add": L.push(""); pintarSec(k); $(`#sec-${k} textarea[data-i="${L.length - 1}"]`).focus(); break;
+    case "del":
+      if (L[i].trim() && !confirm(`¿Quitar el punto ${SECS.find(s => s.k === k).n}.${i + 1}?`)) return;
+      L.splice(i, 1); if (!L.length) L.push(""); pintarSec(k); break;
+    case "up": [L[i - 1], L[i]] = [L[i], L[i - 1]]; pintarSec(k); break;
+    case "dn": [L[i + 1], L[i]] = [L[i], L[i + 1]]; pintarSec(k); break;
+    case "frases": $("#fr-" + k).classList.toggle("hidden"); return;
+    case "frase": {
+      const j = L.findIndex(x => !x.trim());
+      if (j >= 0) L[j] = b.dataset.t; else L.push(b.dataset.t);
+      pintarSec(k); break;
+    }
+    case "hora": {
+      const d = new Date(), h = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")} hrs`;
+      const t = ultimoTexto && ultimoTexto.dataset.sec === k && document.contains(ultimoTexto) ? ultimoTexto : null;
+      if (t){
+        const a = t.selectionStart ?? t.value.length, z = t.selectionEnd ?? a;
+        t.value = t.value.slice(0, a) + h + t.value.slice(z); L[+t.dataset.i] = t.value;
+        t.focus(); t.setSelectionRange(a + h.length, a + h.length);
+      } else {
+        const j = L.findIndex(x => !x.trim()), txt = `A las ${h}, `;
+        if (j >= 0) L[j] = txt; else L.push(txt);
+        pintarSec(k);
+      }
+      break;
+    }
+    case "fup": [ed.fotos[i - 1], ed.fotos[i]] = [ed.fotos[i], ed.fotos[i - 1]]; pintarFotos(); break;
+    case "fdn": [ed.fotos[i + 1], ed.fotos[i]] = [ed.fotos[i], ed.fotos[i + 1]]; pintarFotos(); break;
+    case "fdel":
+      if (!confirm(`¿Quitar la foto ${i + 1}?`)) return;
+      ed.fotos.splice(i, 1); pintarFotos(); break;
+    case "firmar": abrirFirma(i); return;
+    case "fquitar": ed.firmas[i].k = ""; pintarFirmas(); break;
+    case "fusar": {
+      const bl = await fotos.getLocal(claveFirma(ed.firmas[i].nombre)); if (!bl) return;
+      await ponerFirma(i, bl); return;
+    }
+    default: return;
+  }
+  cambio();
+});
+$("#editor").addEventListener("change", e => { if (e.target.id === "fotoCam" || e.target.id === "fotoGal") agregarFotos(e.target); });
+
+async function agregarFotos(inp){
+  const files = [...(inp.files || [])]; inp.value = "";
+  if (!files.length) return;
+  const st = $("#fotoSt"); let ok = 0, mal = 0;
+  $("#saveBtn").disabled = true;
+  try{
+    for (const [j, f] of files.entries()){
+      estado(st, `Procesando foto ${j + 1} de ${files.length}…`);
+      try{
+        const b = await Comun.reducir(f, 1600, 0.75), k = `${ed.id}~${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+        await fotos.put(k, b); pendDel.add(k);
+        ed.fotos.push({k, pie:""}); ok++;
+      }catch{ mal++; }
+    }
+  }finally{ $("#saveBtn").disabled = false; }
+  pintarFotos(); cambio();
+  estado(st, mal ? `${ok} foto(s) agregadas; ${mal} no se pudieron abrir${files.some(f => /heic|heif/i.test(f.type + f.name)) ? " (formato HEIC: cambia la cámara a JPG)" : ""}.` : `${ok} foto(s) agregadas.`, !!mal);
+}
+
+/* ================= firma en pantalla ================= */
+let firmaI = 0, trazos = false;
+const cv = $("#firmaCv"), dlgF = $("#firmaDlg");
+function prepararLienzo(){
+  const r = cv.getBoundingClientRect(), dpr = Math.max(1, Math.min(3, devicePixelRatio || 1));
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.lineWidth = 2.4; c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = "#0d1a4a";
+  trazos = false;
+}
+function abrirFirma(i){
+  firmaI = i; $("#firmaTit").textContent = `Firma de ${ed.firmas[i].nombre?.trim() || FIRMA_TXT[i].toLowerCase()}`;
+  dlgF.showModal(); requestAnimationFrame(prepararLienzo);
+}
+(() => {
+  let ult = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
+  cv.addEventListener("pointerdown", e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); ult = pt(e); const c = cv.getContext("2d"); c.beginPath(); c.arc(ult.x, ult.y, 1.1, 0, 7); c.fillStyle = c.strokeStyle; c.fill(); trazos = true; });
+  cv.addEventListener("pointermove", e => {
+    if (!ult) return; e.preventDefault();
+    const c = cv.getContext("2d"), evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs){ const p = pt(ev); c.beginPath(); c.moveTo(ult.x, ult.y); c.lineTo(p.x, p.y); c.stroke(); ult = p; }
+  });
+  const fin = () => { ult = null; };
+  cv.addEventListener("pointerup", fin); cv.addEventListener("pointercancel", fin);
+})();
+/* Recorta lo dibujado y lo guarda como PNG transparente de 600 px de ancho como máximo. */
+function recortar(){
+  const c = cv.getContext("2d"), w = cv.width, h = cv.height, d = c.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return Promise.resolve(null);
+  const pad = 6; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  const ww = x1 - x0 + 1, hh = y1 - y0 + 1, k = Math.min(1, 600 / ww);
+  const o = document.createElement("canvas"); o.width = Math.max(1, Math.round(ww * k)); o.height = Math.max(1, Math.round(hh * k));
+  o.getContext("2d").drawImage(cv, x0, y0, ww, hh, 0, 0, o.width, o.height);
+  return new Promise(r => o.toBlob(r, "image/png"));
+}
+async function ponerFirma(i, blob){
+  const k = `${ed.id}~s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  try{ await fotos.put(k, blob); }catch{ alert("No se pudo guardar la firma en este navegador."); return; }
+  pendDel.add(k); ed.firmas[i].k = k;
+  if (ed.firmas[i].nombre?.trim()) try{ await fotos.put(claveFirma(ed.firmas[i].nombre), blob); }catch{}
+  pintarFirmas(); cambio();
+}
+$("#firmaLimpia").onclick = prepararLienzo;
+$("#firmaCancela").onclick = () => dlgF.close();
+$("#firmaOk").onclick = async () => {
+  if (!trazos){ alert("Dibuja la firma en el recuadro."); return; }
+  const b = await recortar(); if (!b){ alert("Dibuja la firma en el recuadro."); return; }
+  dlgF.close(); await ponerFirma(firmaI, b);
+};
+
+/* ================= guardar, abrir, nueva ================= */
+function limpia(e){
+  const n = clon(e);
+  for (const k of ["titulo","ot","sitio","area","ubic","emite","dirigido"]) n[k] = String(n[k] || "").trim();
+  for (const s of SECS) n.sec[s.k] = (n.sec[s.k] || []).map(x => x.trim()).filter(Boolean);
+  n.fotos = n.fotos.map(f => ({k:f.k, pie:String(f.pie || "").trim()}));
+  n.firmas = n.firmas.map(f => ({nombre:String(f.nombre || "").trim(), cargo:String(f.cargo || "").trim(), k:f.k || ""}));
+  return n;
+}
+/* Borra del teléfono las imágenes que ya no usa ninguna nota ni el borrador. */
+function soltar(keys){
+  const usadas = new Set([...notas.flatMap(imagenes), ...(ed ? imagenes(ed) : [])]);
+  for (const k of keys) if (!usadas.has(k)){ fotos.del(k); const u = urls.get(k); if (u){ URL.revokeObjectURL(u); urls.delete(k); } }
+}
+$("#saveBtn").onclick = () => {
+  const st = $("#saveStatus");
+  const n = limpia(ed), viejo = baseId ? notaPorId(baseId) : null;
+  if (!n.titulo && !SECS.some(s => n.sec[s.k].length)){ estado(st, "Escribe al menos el título o un punto antes de guardar.", true); return; }
+  if (JSON.stringify(n).length > 45000){ estado(st, "La nota es demasiado larga para la hoja compartida (más de 45 000 caracteres). Divide el texto en dos notas.", true); return; }
+  n.upd = Date.now();
+  const yo = sync.autor(); if (yo) n.editor = yo;     // quién la guardó al último
+  if (viejo){ n.srv = viejo.srv; n.srvUpd = viejo.srvUpd; n.imgSrv = viejo.imgSrv; n.autor = viejo.autor; }
+  else { const a = sync.autor(); if (a) n.autor = a; }
+  notas = notas.filter(x => x.id !== n.id); notas.push(n); ordenar();
+  P.ult = {...P.ult, ...Object.fromEntries(RECORDAR.map(k => [k, n[k]])), firmas:n.firmas.map(f => ({nombre:f.nombre, cargo:f.cargo}))};
+  if (!persist()){ estado(st, "No se pudo guardar: el almacenamiento del navegador está lleno o bloqueado.", true); return; }
+  // fotos y firmas que se quitaron o se rehicieron: ya no las usa ninguna nota
+  const tirar = [...pendDel, ...(viejo ? imagenes(viejo) : [])]; pendDel.clear(); baseId = n.id; edBase = contenido(n);
+  soltar(tirar);
+  try{ localStorage.setItem(LSD, JSON.stringify({ed, baseId, edBase, pend:[...pendDel]})); }catch{}
+  const f = revisar(n);
+  estado(st, `Nota guardada${f.length ? ` (faltan ${f.length} dato(s): ve la revisión)` : ", completa"}.`);
+  pintarEstado(); renderLista(); llenarSelect(); sync.sincronizar(); bak.aviso();
+};
+function descartar(){
+  if (!ed) return true;
+  const b = baseId && notaPorId(baseId);
+  const vacio = !b && !ed.titulo.trim() && !SECS.some(s => ed.sec[s.k].some(x => x.trim())) && !ed.fotos.length;
+  if (!vacio && !(b && estaGuardada()) && !confirm("La nota que estás editando tiene cambios sin guardar. ¿Descartarlos?")) return false;
+  const tirar = [...pendDel]; pendDel.clear();
+  ed = null; soltar(tirar);
+  return true;
+}
+function abrir(n){
+  if (!descartar()) return false;
+  ed = n ? paraEditar(n) : nueva(); baseId = n ? n.id : null; edBase = n ? contenido(n) : null;
+  try{ localStorage.setItem(LSD, JSON.stringify({ed, baseId, edBase, pend:[...pendDel]})); }catch{}
+  estado($("#saveStatus"), ""); render(); tabs.ir("cap"); scrollTo(0, 0);
+  return true;
+}
+$("#nuevaBtn").onclick = () => abrir(null);
+$("#verBtn").onclick = () => {
+  const b = baseId && notaPorId(baseId);
+  if (!b || !estaGuardada()){
+    if (document.body.classList.contains("solo-lectura") && b){ verNota(b.id); return; }
+    $("#saveBtn").click();
+    if (!baseId || !estaGuardada()) return;
+  }
+  verNota(baseId);
+};
+function duplicar(n){
+  const d = paraEditar(n);
+  d.id = nuevoId("n"); d.ts = new Date().toISOString(); d.fecha = hoyISO(); d.ot = ""; d.fotos = [];
+  d.firmas = d.firmas.map(f => ({...f, k:""}));
+  if (!descartar()) return;
+  ed = d; baseId = null; edBase = null; render(); cambio(); tabs.ir("cap"); scrollTo(0, 0);
+  estado($("#saveStatus"), "Copia de la nota: revisa título, OT y fecha. Las fotos y firmas no se copian.");
+}
+
+/* ================= lista ================= */
+function renderLista(){
+  const q = $("#busca").value.trim().toLowerCase();
+  const L = q ? notas.filter(n => [n.titulo, n.ot, n.sitio, n.area, n.ubic, fechaTxt(n.fecha), n.emite, n.autor].join(" ").toLowerCase().includes(q)) : notas;
+  $("#lstInfo").textContent = notas.length ? `${L.length} de ${notas.length} nota(s).` : "";
+  $("#lista").innerHTML = L.length ? L.map(n => {
+    const f = revisar(n);
+    return `<div class="nota-c"><h3>${esc(n.titulo || "(sin título)")}</h3>
+      <div class="muted">${esc(fechaTxt(n.fecha))}${n.ot ? " · OT " + esc(n.ot) : ""}${n.sitio ? " · " + esc(n.sitio) : ""}${n.ubic ? " · " + esc(n.ubic) : ""}</div>
+      <div class="muted">${(n.fotos || []).length} foto(s)${n.autor ? " · capturó " + esc(n.autor) : ""}${n.srv ? " · ☁" : ""}</div>
+      <div style="margin-top:6px">${f.length ? `<span class="badge warn">Faltan ${f.length} dato(s)</span>` : `<span class="badge ok">Completa</span>`}</div>
+      <div class="row"><button type="button" class="btn sec" data-l="abrir" data-id="${esc(n.id)}">Abrir</button><button type="button" class="btn sec" data-l="ver" data-id="${esc(n.id)}">Vista / PDF</button><button type="button" class="btn sec" data-l="dup" data-id="${esc(n.id)}">Duplicar</button><button type="button" class="btn danger" data-l="borrar" data-id="${esc(n.id)}">Borrar</button></div></div>`;
+  }).join("") : `<p class="muted">${notas.length ? "Ninguna nota coincide con la búsqueda." : "Aún no hay notas guardadas."}</p>`;
+  renderUso();
+}
+$("#busca").addEventListener("input", renderLista);
+$("#lista").addEventListener("click", e => {
+  const b = e.target.closest("[data-l]"); if (!b) return;
+  const n = notaPorId(b.dataset.id); if (!n) return;
+  if (b.dataset.l === "abrir") abrir(n);
+  else if (b.dataset.l === "ver") verNota(n.id);
+  else if (b.dataset.l === "dup") duplicar(n);
+  else if (b.dataset.l === "borrar"){
+    if (!confirm(`¿Borrar la nota «${n.titulo || "sin título"}» (${fechaTxt(n.fecha)})?${n.srv ? " También se borra de la hoja del equipo." : ""}`)) return;
+    notas = notas.filter(x => x !== n); sync.borrada(n); persist();
+    if (baseId === n.id){ baseId = null; pintarEstado(); }
+    soltar(imagenes(n)); renderLista(); llenarSelect(); sync.sincronizar();
+  }
+});
+$("#csvBtn").onclick = () => {
+  const head = ["Fecha","Título","OT","Sitio","Área","Ubicación","Emitido por","Dirigido a", ...SECS.map(s => cap(s.t)), "Fotos","Elabora","Cargo elabora","Revisa","Cargo revisa","Capturó"];
+  const filas = notas.map(n => [n.fecha, n.titulo, n.ot, n.sitio, n.area, n.ubic, n.emite, n.dirigido,
+    ...SECS.map(s => (n.sec?.[s.k] || []).map((x, i) => `${s.n}.${i + 1} ${x}`).join("\n")), (n.fotos || []).length,
+    n.firmas?.[0]?.nombre, n.firmas?.[0]?.cargo, n.firmas?.[1]?.nombre, n.firmas?.[1]?.cargo, n.autor || ""]);
+  descargarCSV(`notas_informativas_${stamp()}.csv`, head, filas);
+};
+
+/* ================= vista / PDF ================= */
+const REP_CSS = `
+.rep{background:#fff;color:#000;font:12.5px/1.35 Arial,Helvetica,sans-serif;border:1px solid #c9d2db;border-radius:8px;padding:18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep .enc{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,28%);border:1px solid #000}
+.rep .enc .t{background:#f00000;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;padding:10px 8px;gap:6px;flex-wrap:wrap}
+.rep .enc .l{display:flex;align-items:center;justify-content:center;border-left:1px solid #000;min-height:48px;padding:4px}
+.rep .enc .l img{max-height:46px;max-width:100%;object-fit:contain}
+.rep .emi{font-size:9px;font-style:italic;text-align:right;color:#555;margin:2px 0 12px}
+.rep table.dg{width:100%;border-collapse:collapse;border:1px solid #000;font-size:12.5px;table-layout:fixed}
+.rep table.dg th{background:#c00000;color:#fff;text-align:left;font-size:13.5px;padding:2px 5px}
+.rep table.dg td{border:1px solid #000;padding:2px 6px;vertical-align:top;word-break:break-word;white-space:normal}
+@media screen and (max-width:520px){.rep{padding:10px}.rep table.dg{font-size:11.5px}.rep table.dg td{padding:2px 4px}.rep table.dg td.k{word-break:normal}}
+.rep table.dg td.k{font-weight:700;width:17%}
+.rep .sec{background:#c00000;color:#fff;font-weight:700;font-size:13.5px;padding:2px 5px;margin:12px 0 3px;break-after:avoid}
+.rep .it{margin:0 0 2px;padding-left:2.2em;text-indent:-2.2em;white-space:pre-wrap}
+.rep .vac{color:#777;font-style:italic;margin:0}
+.rep .fotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:10px;align-items:start}
+.rep figure{margin:0;break-inside:avoid;text-align:center}
+.rep figure img{max-width:100%;max-height:300px;object-fit:contain}
+.rep figcaption{font-size:11px;color:#222;margin-top:3px}
+.rep figcaption:empty{display:none}
+.rep .firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;break-inside:avoid}
+.rep .firmas .f{text-align:center;font-size:12.5px}
+.rep .firmas .img{height:76px;display:flex;align-items:flex-end;justify-content:center}
+.rep .firmas .img img{max-height:76px;max-width:90%}
+.rep .firmas .ln{border-top:1px solid #000;padding-top:3px}
+@media print{.rep .fotos{gap:10px 14px}.rep figure img{max-height:8.2cm}}`;
+Comun.cssInforme(REP_CSS);
+const dataURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = () => r(""); f.readAsDataURL(b); });
+async function generar(){
+  const n = notaPorId($("#repNota").value); if (!n) return null;
+  const lg = Comun.logo();
+  const items = s => { const L = n.sec?.[s.k] || []; return L.length ? L.map((t, i) => `<p class="it">${s.n}.${i + 1} ${esc(t)}</p>`).join("") : `<p class="vac">Sin información.</p>`; };
+  const fig = await Comun.figurasInforme(fotos, (n.fotos || []).map((f, i) => ({id:f.k, alt:`Foto ${i + 1}`, pie:f.pie || ""})));
+  const firmas = await Promise.all((n.firmas || []).map(async f => {
+    if (!f.nombre && !f.k) return "";
+    const b = f.k ? await fotos.get(f.k) : null, u = b ? await dataURL(b) : "";
+    return `<div class="f"><div class="img">${u ? `<img src="${u}" alt="Firma de ${esc(f.nombre)}">` : ""}</div><div class="ln">${esc(f.nombre)}${f.cargo ? `<br>${esc(f.cargo)}` : ""}</div></div>`;
+  }));
+  const dg = [];
+  for (let i = 0; i < DG.length; i += 2){
+    const v = k => k === "fecha" ? fechaTxt(n.fecha) : n[k] || "";
+    dg.push(`<tr><td class="k">${DG[i][1]}:</td><td>${esc(v(DG[i][0]))}</td><td class="k">${DG[i + 1][1]}:</td><td>${esc(v(DG[i + 1][0]))}</td></tr>`);
+  }
+  const html = `<div class="rep">
+  <div class="enc"><div class="t"><span>${esc(P.codigo)}</span><span>${esc(P.tituloDoc)}</span></div><div class="l">${lg ? `<img src="${lg}" alt="Logo">` : ""}</div></div>
+  ${P.leyenda ? `<div class="emi">${esc(P.leyenda)}</div>` : `<div style="height:12px"></div>`}
+  <table class="dg"><colgroup><col style="width:17%"><col style="width:36%"><col style="width:14%"><col style="width:33%"></colgroup><tr><th colspan="4">Datos Generales</th></tr>${dg.join("")}</table>
+  ${SECS.map(s => `<div class="sec">${s.n}.- ${s.t}</div>${items(s)}`).join("")}
+  <div class="sec">5.- MEMORIA FOTOGRÁFICA</div>
+  ${fig ? `<div class="fotos">${fig}</div>` : `<p class="vac">Sin fotos.</p>`}
+  ${firmas.some(Boolean) ? `<div class="firmas">${firmas.join("")}</div>` : ""}
+  </div>`;
+  const T = [`*${P.tituloDoc}*`, `*${n.titulo}*`, [n.ot && "OT: " + n.ot, n.sitio && "Sitio: " + n.sitio, n.area && "Área: " + n.area, n.ubic && "Ubicación: " + n.ubic, "Fecha: " + fechaTxt(n.fecha)].filter(Boolean).join(" | ")];
+  if (n.emite || n.dirigido) T.push([n.emite && "Emitido por: " + n.emite, n.dirigido && "Dirigido a: " + n.dirigido].filter(Boolean).join(" | "));
+  for (const s of SECS){ const L = n.sec?.[s.k] || []; if (!L.length) continue; T.push("", `*${s.n}.- ${cap(s.t)}*`); L.forEach((t, i) => T.push(`${s.n}.${i + 1} ${t}`)); }
+  if ((n.fotos || []).length) T.push("", `Memoria fotográfica: ${n.fotos.length} foto(s) en el PDF.`);
+  const pie = `${P.tituloDoc} · ${n.titulo}${n.ot ? " · OT " + n.ot : ""} · ${fechaTxt(n.fecha)}`;
+  return {html, pie, texto:T.join("\n"), doc:Comun.docInforme(`${P.tituloDoc} ${n.titulo}`, REP_CSS, html, pie)};
+}
+Comun.accionesInforme({generar, guardarDatos(){}, archivo:"nota_informativa", titulo:"Nota informativa", vacio:"Elige una nota guardada."});
+function llenarSelect(){
+  const s = $("#repNota"), v = s.value;
+  s.innerHTML = notas.length ? notas.map(n => `<option value="${esc(n.id)}">${esc(fechaTxt(n.fecha))} · ${esc(n.titulo || "(sin título)")}${n.ot ? " · " + esc(n.ot) : ""}</option>`).join("") : `<option value="">No hay notas guardadas</option>`;
+  if (notaPorId(v)) s.value = v;
+}
+function verNota(id){ llenarSelect(); $("#repNota").value = id; tabs.ir("inf"); $("#repGen").click(); }
+
+/* ================= ajustes y respaldo ================= */
+function pintarFormato(){ $("#fCod").value = P.codigo; $("#fTit").value = P.tituloDoc; $("#fLey").value = P.leyenda; }
+$("#fmtSave").onclick = () => {
+  P.codigo = $("#fCod").value.trim(); P.tituloDoc = $("#fTit").value.trim() || DEFAULTS.tituloDoc; P.leyenda = $("#fLey").value.trim();
+  estado($("#fmtStatus"), persist() ? "Formato guardado. Se usa en la próxima vista." : "No se pudo guardar.", !lsOk); pintarFormato();
+};
+const bak = Comun.respaldo({lecturas:() => notas, cfg:() => P, persist, unidad:"nota(s)"});
+$("#bakBtn").onclick = () => {
+  download(`respaldo_notas_${stamp()}.json`, JSON.stringify({app:"bitacora-notas", version:1, exportado:new Date().toISOString(), cfg:P, notas}, null, 1), "application/json");
+  $("#bakStatus").textContent = "Respaldo descargado. Guárdalo en Drive o en tu PC."; bak.marcar();
+};
+$("#restore").onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return; const st = $("#bakStatus"); estado(st, "");
+  try{
+    const o = JSON.parse(await f.text()); if (o.app !== "bitacora-notas" || !Array.isArray(o.notas)) throw 0;
+    let nn = 0, na = 0;
+    for (const x of o.notas){
+      if (!x || !x.id || !x.sec) continue;
+      const loc = notaPorId(x.id), c = {...x}; delete c.srv; delete c.srvUpd; delete c.imgSrv;
+      if (!loc){ notas.push(c); nn++; }
+      else if ((x.upd || 0) > (loc.upd || 0)){ Object.assign(loc, c, {srv:loc.srv, srvUpd:loc.srvUpd, imgSrv:loc.imgSrv}); na++; }
+    }
+    if (o.cfg && confirm("¿Usar también el formato del respaldo?")) P = {...DEFAULTS, ...P, ...o.cfg, lastBackup:P.lastBackup};
+    ordenar(); persist(); pintarFormato(); renderLista(); llenarSelect(); sync.sincronizar();
+    st.textContent = `Respaldo restaurado: ${nn} nota(s) nuevas y ${na} actualizada(s).`;
+  }catch{ estado(st, "Ese archivo no es un respaldo válido de las notas informativas.", true); }
+  ev.target.value = "";
+};
+function renderUso(){ Comun.renderUso(`${notas.length} nota(s), ${notas.reduce((s, n) => s + (n.fotos || []).length, 0)} foto(s).`); }
+
+/* ================= compartir ================= */
+const sync = Comun.compartir({bitacora:"notas", fotos, editable:true, imagenes,
+  lecturas:() => notas, setLecturas:a => { notas = a; },
+  fila: n => ({Fecha:n.fecha ? n.fecha + "T12:00" : n.ts, "Título":n.titulo, OT:n.ot, Sitio:n.sitio, "Área":n.area, "Ubicación":n.ubic,
+    "Emitido por":n.emite, "Dirigido a":n.dirigido, Conclusiones:(n.sec?.conc || []).join(" "), Fotos:(n.fotos || []).length}),
+  /* La nota abierta en el editor no se toca aunque otra persona la cambie: el estado dirá «Cambios sin guardar»
+     y al guardar se queda tu versión (gana la última que se guarda). */
+  alCambiar(){
+    ordenar(); persist(); renderLista(); llenarSelect(); bak.aviso();
+    const b = baseId && notaPorId(baseId);
+    if (b && ed && edBase !== null && contenido(ed) === edBase && contenido(b) !== edBase && !pendDel.size){
+      // no la habías tocado: se muestra la versión nueva
+      ed = paraEditar(b); edBase = contenido(b);
+      try{ localStorage.setItem(LSD, JSON.stringify({ed, baseId, edBase, pend:[...pendDel]})); }catch{}
+      render(); estado($("#saveStatus"), `Se cargaron los cambios que hizo ${b.editor || "otra persona"} a esta nota.`);
+    } else if (ed) pintarEstado();
+  }});
+
+/* ================= arranque ================= */
+const tabs = Comun.pestanas({lst:renderLista, inf:llenarSelect, cap:() => crecer()});
+Comun.visorFotos(fotos, $("#editor"));
+(async () => {
+  load();
+  await Comun.revisarEntorno({lsOk, persist, fotos, sinFotos:"Este navegador no permite guardar fotos al abrir el archivo así. El texto de las notas sí se guarda."});
+  pintarFormato();
+  let d = null; try{ d = JSON.parse(localStorage.getItem(LSD) || "null"); }catch{}
+  if (d?.ed?.id && d.ed.sec){
+    ed = paraEditar(d.ed); baseId = d.baseId && notaPorId(d.baseId) ? d.baseId : null;
+    edBase = baseId ? (d.edBase ?? contenido(notaPorId(baseId))) : null;
+    // imágenes de un borrador que no son de ninguna nota guardada: se borran si se descarta
+    const guardadas = new Set(notas.flatMap(imagenes)); imagenes(ed).filter(k => !guardadas.has(k)).forEach(k => pendDel.add(k));
+    (Array.isArray(d.pend) ? d.pend : []).filter(k => !guardadas.has(k)).forEach(k => pendDel.add(k));
+    render();
+    if (!(baseId && estaGuardada()) && (ed.titulo.trim() || SECS.some(s => ed.sec[s.k].some(x => x.trim())) || ed.fotos.length)) Comun.avisoBorrador();
+  } else { ed = nueva(); render(); }
+  renderLista(); llenarSelect(); bak.aviso();
+  sync.sincronizar();
+})();
+})();
+</script>
+</body>
+</html>

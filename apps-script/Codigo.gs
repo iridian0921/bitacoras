@@ -51,10 +51,15 @@ const HOJAS = {
   calidad: {nombre:"Calidad de energía", vista:["Fecha","Medidor","V L-L (V)","I prom (A)","kW","FP","THD V (%)","THD I (%)","Estado","Nota"]},
   medidores: {nombre:"Medidores calidad", vista:["Identificador","Ubicación","Descripción","V nominal","I nominal (A)","Icc 3F (A)"]},
   baterias: {nombre:"Reemplazos baterías", vista:["Fecha","Banco","Batería","Modelo","Serie","Nota"]},
-  resumenes: {nombre:"Baterías por mes", vista:["Identificador","Mes","Banco","Modelo","Estado","Reemplazar","Vigilar","Sin lectura","R mediana (mΩ)","V/celda","Hallazgos"]}
+  resumenes: {nombre:"Baterías por mes", vista:["Identificador","Mes","Banco","Modelo","Estado","Reemplazar","Vigilar","Sin lectura","R mediana (mΩ)","V/celda","Hallazgos"]},
+  notas: {nombre:"Notas informativas", vista:["Fecha","Título","OT","Sitio","Área","Ubicación","Emitido por","Dirigido a","Conclusiones","Fotos"]}
 };
 const TECNICAS = ["Capturó","Guardado","Foto","Borrado","rev","id","datos"];
-const POR_BITACORA = {ups:"ups", interruptores:"interruptores", calidad:"calidad", baterias:"baterias"};
+const POR_BITACORA = {ups:"ups", interruptores:"interruptores", calidad:"calidad", baterias:"baterias", notas:"notas"};
+/* Bitácoras cuyos registros se pueden corregir después de guardados (gana la versión con "upd" más reciente)
+   y que llevan varias imágenes por registro (fotos y firmas), guardadas en Drive con el nombre "<id>~<imagen>". */
+const EDITABLES = {notas:true};
+const VARIAS_FOTOS = {notas:"Notas informativas"};
 /* Bitácoras que comparten su catálogo de equipos, y la pestaña donde va. */
 const EQUIPOS_DE = {interruptores:"equipos", calidad:"medidores", baterias:"resumenes"};
 
@@ -206,7 +211,17 @@ function sync(p, autor){
   const H = abrir(POR_BITACORA[p.bitacora]);
   const nuevas = [];
   (p.subir || []).forEach(it => {
-    if (!it || !it.id || !it.datos || H.porId.has(it.id)) return;     // una lectura guardada no cambia
+    if (!it || !it.id || !it.datos) return;
+    if (H.porId.has(it.id)){                                           // una lectura guardada no cambia…
+      const i = H.porId.get(it.id);
+      if (!EDITABLES[p.bitacora] || i < 0 || H.filas[i][H.col.Borrado]) return;
+      let prev = {}; try{ prev = JSON.parse(H.filas[i][H.col.datos] || "{}"); }catch(err){}
+      if ((it.datos.upd || 0) > (prev.upd || 0)){                      // …salvo en las editables, si es más reciente
+        rev++;
+        actualizar(H, i, Object.assign(vista(it), {Guardado:ahora, rev, datos:JSON.stringify(it.datos)}));
+      }
+      return;
+    }
     const d = it.datos;
     if (d.eq && remap[d.eq]) d.eq = remap[d.eq];
     rev++;
@@ -241,7 +256,31 @@ function carpeta(){
   props.setProperty("carpeta", c.getId());
   return c;
 }
+/* Carpeta propia dentro de "Bitácoras - fotos" para las bitácoras con varias imágenes por registro. */
+function subcarpeta(bitacora){
+  const props = PropertiesService.getScriptProperties(), clave = "carpeta-" + bitacora, id = props.getProperty(clave);
+  if (id){ try{ return DriveApp.getFolderById(id); }catch(err){} }
+  const c = carpeta().createFolder(VARIAS_FOTOS[bitacora]);
+  props.setProperty(clave, c.getId());
+  return c;
+}
+function buscarImagen(bitacora, id){
+  const c = subcarpeta(bitacora);
+  for (const n of [id + ".jpg", id + ".png"]){ const it = c.getFilesByName(n); if (it.hasNext()) return it.next(); }
+  return null;
+}
+function subirImagen(p){
+  if (!/^[a-z0-9]+~[a-z0-9]+$/i.test(String(p.id || ""))) return {ok:false, error:"Identificador de imagen inválido."};
+  const H = abrir(POR_BITACORA[p.bitacora]), i = H.porId.get(p.id.split("~")[0]);
+  if (i === undefined) return {ok:false, error:"El registro todavía no está en la hoja."};
+  if (buscarImagen(p.bitacora, p.id)) return {ok:true};
+  const png = /png/i.test(p.tipo || "");
+  subcarpeta(p.bitacora).createFile(Utilities.newBlob(Utilities.base64Decode(p.b64), png ? "image/png" : "image/jpeg", p.id + (png ? ".png" : ".jpg")));
+  if (!H.filas[i][H.col.Foto]) actualizar(H, i, {Foto:subcarpeta(p.bitacora).getUrl()});
+  return {ok:true};
+}
 function subirFoto(p){
+  if (VARIAS_FOTOS[p.bitacora]) return subirImagen(p);
   const H = abrir(POR_BITACORA[p.bitacora]), i = H.porId.get(p.id);
   if (i === undefined) return {ok:false, error:"La lectura todavía no está en la hoja."};
   if (H.filas[i][H.col.Foto]) return {ok:true};
@@ -253,6 +292,12 @@ function subirFoto(p){
   return {ok:true};
 }
 function foto(p){
+  if (VARIAS_FOTOS[p.bitacora]){
+    const f = /^[a-z0-9]+~[a-z0-9]+$/i.test(String(p.id || "")) ? buscarImagen(p.bitacora, p.id) : null;
+    if (!f) return {ok:false, error:"Esa imagen todavía no está en Drive."};
+    const b = f.getBlob();
+    return {ok:true, tipo:b.getContentType(), b64:Utilities.base64Encode(b.getBytes())};
+  }
   const H = abrir(POR_BITACORA[p.bitacora]), i = H.porId.get(p.id);
   const url = i === undefined ? "" : String(H.filas[i][H.col.Foto] || "");
   const m = url.match(/[-\w]{25,}/);
