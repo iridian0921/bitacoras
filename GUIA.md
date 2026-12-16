@@ -50,7 +50,7 @@ Si solo tienes CSV exportados de la bitácora de UPS: **Ajustes → Importar CSV
 ## 7. Publicar una actualización
 
 1. Sube los archivos nuevos al repositorio (Add file → Upload files, reemplazan a los anteriores).
-2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v41";` por el siguiente (`"bitacoras-v42"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
+2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v42";` por el siguiente (`"bitacoras-v43"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
 3. En el teléfono, abre la app con internet. Cuando termine de descargar la versión nueva aparece abajo el aviso **"Hay una versión nueva de la app"**: toca **Actualizar**. Tus datos no se tocan. La pantalla de inicio muestra la versión instalada.
 4. Si el teléfono se queda con una versión vieja, abre en Chrome `https://tuusuario.github.io/bitacoras/reparar.html` y toca **Reparar ahora** (también está el botón **Reparar actualización** en la pantalla de inicio). Vuelve a descargar el programa sin borrar lecturas, fotos ni ajustes. Esa página siempre se baja del servidor, aunque la copia del teléfono esté atorada, y muestra un diagnóstico que puedes copiar.
 
@@ -75,7 +75,7 @@ Cada persona captura en su teléfono como siempre. Cuando hay señal, la app sub
 7. Presiona **Implementar**, luego **Autorizar acceso** y elige tu cuenta. Si aparece "Google no verificó esta app", toca **Configuración avanzada → Ir a Bitácoras (no seguro)**: es tu propio script.
 8. Copia la **URL de la aplicación web** (termina en `/exec`). Si la abres en el navegador debe decir "El servidor de las bitácoras está activo".
 
-Las pestañas **UPS**, **Interruptores**, **Equipos interruptores**, **Calidad de energía**, **Medidores calidad**, **Reemplazos baterías** y **Baterías por mes** se crean solas con la primera lectura. Las fotos se guardan en la carpeta de Drive **"Bitácoras - fotos"**.
+Las pestañas **UPS**, **Interruptores**, **Equipos interruptores**, **Calidad de energía**, **Medidores calidad**, **Reemplazos baterías**, **Baterías por mes** y **Notas informativas** se crean solas con la primera lectura. Las fotos se guardan en la carpeta de Drive **"Bitácoras - fotos"** (las de las notas, con sus firmas, en la subcarpeta **"Notas informativas"**).
 
 ### Conectar cada teléfono
 
@@ -89,6 +89,7 @@ La primera vez se suben todas las lecturas que ya tenías en el teléfono. Arrib
 - **Fotos:** se bajan de Drive la primera vez que las abres o generas un informe.
 - **Interruptores y medidores de calidad:** el catálogo (y en interruptores, las líneas base) también se comparte.
 - **Baterías:** la telemetría diaria de Gexia se queda en el teléfono que cargó los CSV. Se comparten el **resumen mensual de cada banco** (estado, conteos, resistencia mediana, flotación, hallazgos y las 20 baterías más urgentes) y el **registro de reemplazos** con su foto. Quien no cargó los CSV ve los bancos con ☁ y puede generar el informe con esos resúmenes. La telemetría de los cargadores (CSV `CARGADORES_LADO_A` y `_B`) también se queda en el teléfono, agrupada por hora; no se sube a la hoja. Si dos personas dan de alta el mismo identificador, se queda el primero y las lecturas del segundo se pasan a ese.
+- **Notas informativas:** cada nota es un renglón (fecha, título, OT, sitio, área, ubicación, emisor, destinatario, conclusiones y número de fotos). A diferencia de las lecturas, una nota se puede corregir después de guardada: la corrección llega a todos y se queda la versión que se guardó al último. Las fotos y las firmas se suben una por una a Drive y los demás las bajan al abrir la nota o generar el PDF. Para compartir notas, la hoja necesita el `Codigo.gs` de la v42 o posterior.
 - **Borrados:** borra siempre desde la app (Historial → Borrar), no en la hoja; así el borrado llega a todos los teléfonos. En la hoja la lectura queda marcada con la fecha en la columna "Borrado".
 - **Columnas de la derecha:** `rev`, `id` y `datos` las usa la app. No las edites.
 - **Parámetros:** los de UPS y los límites de interruptores y de calidad de energía siguen siendo de cada teléfono.
@@ -114,6 +115,19 @@ Después de editar `Codigo.gs`: **Implementar → Administrar implementaciones �
 - **La hoja y la carpeta de fotos no se comparten.** El script entra con tu cuenta; nadie más necesita acceso directo. En Drive, **Compartir** en la hoja «Bitácoras del sitio» y en la carpeta «Bitácoras - fotos» debe mostrar solo a ti (y, si quieres, a quien deba revisar la hoja). «Acceso general» debe decir **Restringido**, no «Cualquier persona con el vínculo».
 - **La dirección del script** (`/exec`) sola no da acceso: sin una clave registrada el script no responde datos.
 - **El programa** (las páginas de la app) está publicado en GitHub Pages y es visible para quien tenga la dirección, pero no contiene lecturas: esas viven en cada teléfono y en tu hoja.
+
+## Notas informativas
+
+En el inicio, **Notas informativas**. Llena el formato de nota informativa en el mismo orden que el impreso:
+
+1. **Datos generales:** título, OT, sitio, área, ubicación, fecha, emitido por y dirigido a. Sitio, área, emisor y destinatario se quedan con lo de la nota anterior; los demás sugieren lo que ya escribiste. La OT sugiere la siguiente con el patrón de la última (año y mes actuales, número + 1).
+2. **Antecedentes, Diagnóstico, Acciones y Conclusiones:** un punto por renglón; se numeran solos (1.1, 1.2…). Con ↑ ↓ se reordenan y con ✕ se quitan. **🕒 Hora** escribe la hora actual (24 h). **💬 Frases** muestra lo que más has escrito en esa sección para agregarlo con un toque.
+3. **Memoria fotográfica:** «Tomar foto» o «Galería» (varias a la vez). Cada foto lleva su pie (opcional) y se puede mover o quitar. En el PDF van de 2 en 2.
+4. **Firmas:** quien elabora y quien revisa, con nombre y cargo. «Firmar» abre un recuadro para firmar con el dedo. La última firma de cada persona se guarda en ese teléfono y se puede reutilizar con «Usar firma guardada».
+5. **Revisión antes de emitir:** dice qué falta (título, OT, secciones vacías, fotos, firmas).
+6. **Guardar nota** y luego **Vista / PDF → Imprimir / PDF → Guardar como PDF** (tamaño Carta). «Compartir resumen» manda el texto por WhatsApp.
+
+Mientras escribes se guarda un borrador: si se cierra la app, al volver sigue ahí. En **Mis notas** están todas, con buscador, y los botones Abrir (para corregir), Vista / PDF, Duplicar (copia el texto, sin fotos ni firmas) y Borrar. El código del formato, el nombre del documento y la leyenda del encabezado se cambian en **Ajustes → Formato**.
 
 ## Notas
 

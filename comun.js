@@ -452,14 +452,14 @@ function accionesInforme({generar, guardarDatos, vacio, archivo, titulo, anexo})
 /* ================= protección de datos ================= */
 /* Fecha de creación codificada en el id (base 36 tras la letra inicial). */
 const creado = r => { const n = parseInt(String(r.id||"").slice(1,9), 36); return isFinite(n) ? n : +new Date(r.ts); };
-function respaldo({lecturas, cfg, persist}){
+function respaldo({lecturas, cfg, persist, unidad = "lectura(s)"}){
   function aviso(){
     const L = lecturas(), P = cfg(), w = $("#bakWarn"); const lb = P.lastBackup ? +new Date(P.lastBackup) : 0;
     let pend = 0; for (const r of L) if (creado(r) > lb) pend++;
     const dias = lb ? Math.floor((Date.now()-lb)/86400000) : null;
-    $("#lastBak").textContent = lb ? `Último respaldo: ${fdate(P.lastBackup)} (hace ${dias} día(s)). ${pend} lectura(s) nuevas desde entonces.` : "Aún no has descargado ningún respaldo.";
+    $("#lastBak").textContent = lb ? `Último respaldo: ${fdate(P.lastBackup)} (hace ${dias} día(s)). ${pend} ${unidad} nuevas desde entonces.` : "Aún no has descargado ningún respaldo.";
     if (!L.length || (lb && dias < 7 && pend < 30)){ w.classList.add("hidden"); return; }
-    w.innerHTML = `${lb ? `Último respaldo hace ${dias} día(s)` : "Nunca has descargado un respaldo"}: ${pend} lectura(s) solo existen en este teléfono. <button class="linkbtn" id="bakNow">Respaldar ahora</button>`;
+    w.innerHTML = `${lb ? `Último respaldo hace ${dias} día(s)` : "Nunca has descargado un respaldo"}: ${pend} ${unidad} solo existen en este teléfono. <button class="linkbtn" id="bakNow">Respaldar ahora</button>`;
     w.classList.remove("hidden"); $("#bakNow").onclick = () => $("#bakBtn").click();
   }
   return {
@@ -541,7 +541,10 @@ async function llamarScript(cfg, cuerpo){
 }
 
 /* o: {bitacora, fotos, lecturas(), setLecturas(arr), fila(r), alCambiar(), migrar?(r),
-       equipos?(), setEquipos?(arr), filaEquipo?(e)} */
+       equipos?(), setEquipos?(arr), filaEquipo?(e), editable?, imagenes?(r)}
+   editable: los registros se pueden corregir después de guardados (r.upd = hora del último cambio; r.srvUpd = la
+   versión que ya está en la hoja). imagenes(r): claves de varias fotos por registro (notas: fotos y firmas); las que
+   ya están en Drive se anotan en r.imgSrv. */
 function compartir(o){
   const KEY = "bitacoras-sync-" + o.bitacora;
   const st = leerLS(KEY, {url:"", cursor:0, borrar:[], borrarEq:[], ultima:null});
@@ -578,9 +581,11 @@ function compartir(o){
     }catch{ return null; }
   };
 
+  const porSubir = r => !r.srv || (!!o.editable && (r.srvUpd || 0) !== (r.upd || 0));
+  const imgFaltan = r => o.imagenes ? o.imagenes(r).filter(k => !(r.imgSrv || []).includes(k)) : [];
   const pendientes = () => {
     if (!puedeSubir()) return 0;
-    let n = 0; for (const r of o.lecturas()) if (!r.srv || (r.foto && !r.fotoSrv)) n++;
+    let n = 0; for (const r of o.lecturas()) if (porSubir(r) || (r.foto && !r.fotoSrv) || imgFaltan(r).length) n++;
     return n + st.borrar.length;
   };
 
@@ -601,7 +606,7 @@ function compartir(o){
 
   /* Al cambiar de hoja, todo se vuelve a subir a la nueva. */
   function cambioDeHoja(url){
-    for (const r of o.lecturas()){ delete r.srv; delete r.fotoSrv; }
+    for (const r of o.lecturas()){ delete r.srv; delete r.fotoSrv; delete r.srvUpd; delete r.imgSrv; }
     if (o.equipos) for (const e of o.equipos()) delete e.srvUpd;
     Object.assign(st, {url, cursor:0, borrar:[], borrarEq:[], ultima:null});
   }
@@ -639,6 +644,14 @@ function compartir(o){
       if (typeof x.id !== "string" || !x.datos) continue;
       const loc = porId.get(x.id);
       if (x.borrado){ if (loc){ quitar.add(x.id); if (loc.foto) o.fotos.del(x.id); } continue; }
+      if (loc && o.editable && (x.datos.upd || 0) > (loc.upd || 0)){
+        // otra persona corrigió el registro: se toma su versión
+        for (const k of Object.keys(loc)) delete loc[k];
+        Object.assign(loc, x.datos, {id:x.id, srv:true, srvUpd:x.datos.upd || 0});
+        if (o.imagenes) loc.imgSrv = o.imagenes(loc);
+        if (x.autor) loc.autor = x.autor;
+        cambio = true; continue;
+      }
       if (loc){
         loc.srv = true;
         if (x.foto && !loc.fotoSrv){ loc.foto = true; loc.fotoSrv = true; cambio = true; }
@@ -649,6 +662,8 @@ function compartir(o){
       const t = Date.parse(x.datos.ts); if (isNaN(t)) continue;
       const r = {...x.datos, id:x.id, ts:new Date(t).toISOString(), srv:true, foto:!!x.foto, fotoSrv:!!x.foto};
       if (x.autor && !r.autor) r.autor = x.autor;
+      if (o.editable) r.srvUpd = r.upd || 0;
+      if (o.imagenes) r.imgSrv = o.imagenes(r);     // las sube quien las capturó; aquí se bajan al usarlas
       L.push(o.migrar ? o.migrar(r) : r); cambio = true;
     }
     if (quitar.size){ o.setLecturas(o.lecturas().filter(r => !quitar.has(r.id))); cambio = true; }
@@ -661,17 +676,17 @@ function compartir(o){
     // una vez: volver a leer toda la hoja para completar quién capturó las lecturas que ya estaban aquí
     if (!st.autores){ st.cursor = 0; st.autores = 1; }
     const sube = cfg.captura !== false;
-    let pend = sube ? o.lecturas().filter(r => !r.srv) : [], primera = true;
+    let pend = sube ? o.lecturas().filter(porSubir) : [], primera = true;
     while (primera || pend.length){
       primera = false;
-      const lote = pend.slice(0, 100), borrar = sube ? st.borrar.slice() : [], borrarEq = sube ? st.borrarEq.slice() : [];
+      const lote = pend.slice(0, 100), versiones = lote.map(r => r.upd || 0), borrar = sube ? st.borrar.slice() : [], borrarEq = sube ? st.borrarEq.slice() : [];
       const eqs = sube && o.equipos ? o.equipos().filter(e => e.srvUpd === undefined || e.srvUpd !== (e.upd || 0)) : [];
       const res = await llamarScript(cfg, {accion:"sync", bitacora:o.bitacora, desde:st.cursor, borrar, borrarEq,
-        subir: lote.map(r => ({id:r.id, datos:sinLocales(r, "srv", "fotoSrv", "foto"), vista:o.fila(r)})),
+        subir: lote.map(r => ({id:r.id, datos:sinLocales(r, "srv", "fotoSrv", "foto", "srvUpd", "imgSrv"), vista:o.fila(r)})),
         equipos: eqs.map(e => ({id:e.id, datos:sinLocales(e, "srvUpd"), vista:o.filaEquipo(e)}))});
       recordarUsuario(res.usuario);
       // las capturadas antes de conectar se suben con tu nombre: el teléfono se queda con el mismo
-      lote.forEach(r => { r.srv = true; if (!r.autor && cfg.autor) r.autor = cfg.autor; });
+      lote.forEach((r, i) => { r.srv = true; if (o.editable) r.srvUpd = versiones[i]; if (!r.autor && cfg.autor) r.autor = cfg.autor; });
       eqs.forEach(e => e.srvUpd = e.upd || 0);
       st.borrar = st.borrar.filter(id => !borrar.includes(id));
       st.borrarEq = st.borrarEq.filter(id => !borrarEq.includes(id));
@@ -688,6 +703,14 @@ function compartir(o){
       await llamarScript(cfg, {accion:"subirFoto", bitacora:o.bitacora, id:r.id, tipo:b.type || "image/jpeg", b64:await blobAB64(b)});
       r.fotoSrv = true; o.alCambiar(); estadoUI();
     }
+    // varias imágenes por registro
+    if (o.imagenes) for (const r of o.lecturas().filter(r => r.srv)){
+      for (const k of imgFaltan(r)){
+        const b = await o.fotos.getLocal(k); if (!b) continue;
+        await llamarScript(cfg, {accion:"subirFoto", bitacora:o.bitacora, id:k, tipo:b.type || "image/jpeg", b64:await blobAB64(b)});
+        r.imgSrv = [...(r.imgSrv || []), k]; o.alCambiar(); estadoUI();
+      }
+    }
   }
 
   /* Después de sincronizar, baja en segundo plano (una por una) las fotos recientes que capturaron otros, para que
@@ -699,7 +722,12 @@ function compartir(o){
     try{
       const desde = Date.now() - 31 * 86400000;
       for (const r of o.lecturas()){
-        if (!r.foto || !r.fotoSrv || +new Date(r.ts) < desde || await o.fotos.has(r.id)) continue;
+        if (+new Date(r.ts) < desde) continue;
+        if (o.imagenes){
+          for (const k of o.imagenes(r)) if (!(await o.fotos.has(k)) && !(await o.fotos.remoto(k))) return;
+          continue;
+        }
+        if (!r.foto || !r.fotoSrv || await o.fotos.has(r.id)) continue;
         if (!(await o.fotos.remoto(r.id))) break;
       }
     }finally{ precargando = false; }
@@ -816,7 +844,7 @@ function verMas(tbl, total, mostrados, mas){
 const PAGINA = 200;
 
 return {verMas, PAGINA, LOGO, logo, vigilarVersion, $, esc, num, pct, fx, fdate, isoLocal, nowLocal, stamp, download, descargarCSV, estado,
-  fotosDB, capturaFoto, visorFotos, DRAFT_KEY, pestanas, grafica, svgGrafica, horaCaptura, marcaHora,
+  fotosDB, capturaFoto, reducir, visorFotos, DRAFT_KEY, pestanas, grafica, svgGrafica, horaCaptura, marcaHora,
   cssInforme, docInforme, figurasInforme, accionesInforme,
   respaldo, renderUso, revisarEntorno, avisoBorrador, nuevoId, compartir, syncConfig};
 })();
