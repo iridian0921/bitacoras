@@ -50,7 +50,7 @@ Si solo tienes CSV exportados de la bitácora de UPS: **Ajustes → Importar CSV
 ## 7. Publicar una actualización
 
 1. Sube los archivos nuevos al repositorio (Add file → Upload files, reemplazan a los anteriores).
-2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v42";` por el siguiente (`"bitacoras-v43"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
+2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v43";` por el siguiente (`"bitacoras-v44"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
 3. En el teléfono, abre la app con internet. Cuando termine de descargar la versión nueva aparece abajo el aviso **"Hay una versión nueva de la app"**: toca **Actualizar**. Tus datos no se tocan. La pantalla de inicio muestra la versión instalada.
 4. Si el teléfono se queda con una versión vieja, abre en Chrome `https://tuusuario.github.io/bitacoras/reparar.html` y toca **Reparar ahora** (también está el botón **Reparar actualización** en la pantalla de inicio). Vuelve a descargar el programa sin borrar lecturas, fotos ni ajustes. Esa página siempre se baja del servidor, aunque la copia del teléfono esté atorada, y muestra un diagnóstico que puedes copiar.
 
@@ -116,9 +116,9 @@ Después de editar `Codigo.gs`: **Implementar → Administrar implementaciones �
 - **La dirección del script** (`/exec`) sola no da acceso: sin una clave registrada el script no responde datos.
 - **El programa** (las páginas de la app) está publicado en GitHub Pages y es visible para quien tenga la dirección, pero no contiene lecturas: esas viven en cada teléfono y en tu hoja.
 
-## Notas informativas
+## Notas informativas y reportes fotográficos
 
-En el inicio, **Notas informativas**. Llena el formato de nota informativa en el mismo orden que el impreso:
+En el inicio, **Notas y reportes fotográficos**. Arriba del formulario eliges el tipo: **Nota informativa** o **Reporte fotográfico** («Nueva nota» y «Nuevo reporte» abajo). La nota informativa se llena en el mismo orden que el impreso:
 
 1. **Datos generales:** título, OT, sitio, área, ubicación, fecha, emitido por y dirigido a. Sitio, área, emisor y destinatario se quedan con lo de la nota anterior; los demás sugieren lo que ya escribiste. La OT sugiere la siguiente con el patrón de la última (año y mes actuales, número + 1).
 2. **Antecedentes, Diagnóstico, Acciones y Conclusiones:** un punto por renglón; se numeran solos (1.1, 1.2…). Con ↑ ↓ se reordenan y con ✕ se quitan. **🕒 Hora** escribe la hora actual (24 h). **💬 Frases** muestra lo que más has escrito en esa sección para agregarlo con un toque.
@@ -128,6 +128,8 @@ En el inicio, **Notas informativas**. Llena el formato de nota informativa en el
 6. **Guardar nota** y luego **Vista / PDF → Imprimir / PDF → Guardar como PDF** (tamaño Carta). «Compartir resumen» manda el texto por WhatsApp.
 
 Mientras escribes se guarda un borrador: si se cierra la app, al volver sigue ahí. En **Mis notas** están todas, con buscador, y los botones Abrir (para corregir), Vista / PDF, Duplicar (copia el texto, sin fotos ni firmas) y Borrar. El código del formato, el nombre del documento y la leyenda del encabezado se cambian en **Ajustes → Formato**.
+
+**Reporte fotográfico:** título, sitio, OT, fecha, quién ejecutó la actividad (varios nombres separados por coma), quién la supervisó, a quién va dirigido y la actividad. Abajo de cada foto se escribe lo que se hizo («Se realiza reapriete de terminales.»); las descripciones que ya usaste aparecen como sugerencias. Lleva una sola firma, la de **Vo.Bo.**, que toma el nombre de quien supervisó (se puede cambiar). El PDF sale en **hoja carta horizontal** con el encabezado en cada hoja, **3 fotos por hoja** y el Vo.Bo. en el lugar libre de la última hoja. El **logo del cliente** (a la izquierda del encabezado) se elige en **Ajustes → Formato → Logo del cliente**; el de la derecha es el logo de los informes del inicio. Se sincroniza igual que las notas, en la misma pestaña de la hoja; con el `Codigo.gs` de la v43 la hoja agrega la columna **Tipo**.
 
 ## Notas
 

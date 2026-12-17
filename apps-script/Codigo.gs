@@ -52,7 +52,7 @@ const HOJAS = {
   medidores: {nombre:"Medidores calidad", vista:["Identificador","Ubicación","Descripción","V nominal","I nominal (A)","Icc 3F (A)"]},
   baterias: {nombre:"Reemplazos baterías", vista:["Fecha","Banco","Batería","Modelo","Serie","Nota"]},
   resumenes: {nombre:"Baterías por mes", vista:["Identificador","Mes","Banco","Modelo","Estado","Reemplazar","Vigilar","Sin lectura","R mediana (mΩ)","V/celda","Hallazgos"]},
-  notas: {nombre:"Notas informativas", vista:["Fecha","Título","OT","Sitio","Área","Ubicación","Emitido por","Dirigido a","Conclusiones","Fotos"]}
+  notas: {nombre:"Notas informativas", vista:["Fecha","Tipo","Título","OT","Sitio","Área","Ubicación","Emitido por","Dirigido a","Conclusiones","Fotos"]}
 };
 const TECNICAS = ["Capturó","Guardado","Foto","Borrado","rev","id","datos"];
 const POR_BITACORA = {ups:"ups", interruptores:"interruptores", calidad:"calidad", baterias:"baterias", notas:"notas"};

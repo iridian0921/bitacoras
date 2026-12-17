@@ -28,7 +28,7 @@
   <a class="app" href="interruptores.html"><span class="ic">⚡</span><div><h3>Interruptores ETU45B</h3><div class="muted" id="sEtu">—</div></div></a>
   <a class="app" href="calidad.html"><span class="ic">📈</span><div><h3>Calidad de energía</h3><div class="muted" id="sCal">—</div></div></a>
   <a class="app" href="baterias.html"><span class="ic">🪫</span><div><h3>Baterías UPS</h3><div class="muted" id="sBat">—</div></div></a>
-  <a class="app" href="notas.html"><span class="ic">📝</span><div><h3>Notas informativas</h3><div class="muted" id="sNot">—</div></div></a>
+  <a class="app" href="notas.html"><span class="ic">📝</span><div><h3>Notas y reportes fotográficos</h3><div class="muted" id="sNot">—</div></div></a>
 </div>
 <h2>Aprendizaje</h2>
 <p class="muted" style="margin-top:0">Simuladores para practicar maniobras. No guardan datos.</p>
@@ -81,10 +81,10 @@ $("#sBat").textContent = (() => {
 $("#sNot").textContent = (() => {
   try{
     const o = JSON.parse(localStorage.getItem("bitacora-notas-v1") || "{}"), N = o.notas || [], lb = o.cfg && o.cfg.lastBackup;
-    if (!N.length) return "Formato de nota con fotos y firmas · sin notas todavía";
+    if (!N.length) return "Nota informativa y reporte fotográfico con fotos y firmas · sin documentos todavía";
     const ult = N.reduce((m, n) => (n.fecha || "") > m ? n.fecha : m, "");
     const dias = lb ? Math.floor((Date.now() - new Date(lb)) / 86400000) : null;
-    return `${N.length} nota(s) · última ${fd(ult + "T12:00")} · ` + (lb ? `respaldo hace ${dias} día(s)` : "sin respaldo") + (lb && dias < 7 ? "" : " ⚠");
+    return `${N.length} documento(s) · último ${fd(ult + "T12:00")} · ` + (lb ? `respaldo hace ${dias} día(s)` : "sin respaldo") + (lb && dias < 7 ? "" : " ⚠");
   }catch{ return "No se pudo leer"; }
 })();
 const rows = [];
