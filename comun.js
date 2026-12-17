@@ -342,8 +342,11 @@ const CSS_IMPRESION = `
 .rep .hd img.logo{max-height:56px;max-width:180px;object-fit:contain;align-self:center}
 @media print{.rep{border:0!important;padding:0!important;border-radius:0!important}.rep .tw{overflow:visible}
   .rep tr,.rep .bloque,.rep .kpi,.rep figure,.rep .firma{break-inside:avoid}.rep h2{break-after:avoid}}`;
-/* Pie de cada hoja impresa: nombre del informe y "Página X de Y" (márgenes de página de CSS). */
+/* Pie de cada hoja impresa: nombre del informe y "Página X de Y" (márgenes de página de CSS).
+   Arriba van cajas vacías: así Chrome no pone su encabezado (fecha, hora y título de la página) aunque
+   la opción «Encabezados y pies de página» del diálogo de impresión esté activada. */
 const piePagina = (texto, horizontal = false) => `@page{size:letter${horizontal ? " landscape" : ""};margin:12mm 12mm 16mm;
+  @top-left{content:""}@top-center{content:""}@top-right{content:""}
   @bottom-left{content:"${String(texto).replace(/[<>"\\\n]/g, "")}";font:9px system-ui,sans-serif;color:#6a7784}
   @bottom-right{content:"Página " counter(page) " de " counter(pages);font:9px system-ui,sans-serif;color:#6a7784}}`;
 function cssInforme(css){ const st = document.createElement("style"); st.textContent = css + CSS_IMPRESION; document.head.append(st); }

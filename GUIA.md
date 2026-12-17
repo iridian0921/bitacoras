@@ -50,7 +50,7 @@ Si solo tienes CSV exportados de la bitácora de UPS: **Ajustes → Importar CSV
 ## 7. Publicar una actualización
 
 1. Sube los archivos nuevos al repositorio (Add file → Upload files, reemplazan a los anteriores).
-2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v43";` por el siguiente (`"bitacoras-v44"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
+2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v44";` por el siguiente (`"bitacoras-v45"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
 3. En el teléfono, abre la app con internet. Cuando termine de descargar la versión nueva aparece abajo el aviso **"Hay una versión nueva de la app"**: toca **Actualizar**. Tus datos no se tocan. La pantalla de inicio muestra la versión instalada.
 4. Si el teléfono se queda con una versión vieja, abre en Chrome `https://tuusuario.github.io/bitacoras/reparar.html` y toca **Reparar ahora** (también está el botón **Reparar actualización** en la pantalla de inicio). Vuelve a descargar el programa sin borrar lecturas, fotos ni ajustes. Esa página siempre se baja del servidor, aunque la copia del teléfono esté atorada, y muestra un diagnóstico que puedes copiar.
 
@@ -125,7 +125,7 @@ En el inicio, **Notas y reportes fotográficos**. Arriba del formulario eliges e
 3. **Memoria fotográfica:** «Tomar foto» o «Galería» (varias a la vez). Cada foto lleva su pie (opcional) y se puede mover o quitar. En el PDF van de 2 en 2.
 4. **Firmas:** quien elabora y quien revisa, con nombre y cargo. «Firmar» abre un recuadro para firmar con el dedo. La última firma de cada persona se guarda en ese teléfono y se puede reutilizar con «Usar firma guardada».
 5. **Revisión antes de emitir:** dice qué falta (título, OT, secciones vacías, fotos, firmas).
-6. **Guardar nota** y luego **Vista / PDF → Imprimir / PDF → Guardar como PDF** (tamaño Carta). «Compartir resumen» manda el texto por WhatsApp.
+6. **Guardar nota** y luego **Vista / PDF → Imprimir / PDF → Guardar como PDF** (tamaño Carta). «Compartir resumen» manda el texto por WhatsApp. Si en el PDF aparecen arriba la fecha, la hora o el nombre de la página, en el diálogo de impresión abre «Más opciones» y desmarca «Encabezados y pies de página» (Chrome lo recuerda).
 
 Mientras escribes se guarda un borrador: si se cierra la app, al volver sigue ahí. En **Mis notas** están todas, con buscador, y los botones Abrir (para corregir), Vista / PDF, Duplicar (copia el texto, sin fotos ni firmas) y Borrar. El código del formato, el nombre del documento y la leyenda del encabezado se cambian en **Ajustes → Formato**.
 
