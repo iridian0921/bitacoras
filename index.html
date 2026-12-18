@@ -56,6 +56,11 @@
 <script>
 (() => {
 const $ = s => document.querySelector(s);
+/* Bitácoras a las que el administrador no te dio acceso: se borran sus datos de este teléfono y se ocultan. */
+try{
+  Comun.aplicarAccesos();
+  Object.keys(Comun.BITACORAS).forEach(b => { if (Comun.nivelEn(b) === "no") document.querySelector(`a.app[href="${Comun.BITACORAS[b].pagina}"]`)?.classList.add("hidden"); });
+}catch{}
 const fd = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("es-MX",{day:"2-digit",month:"short",year:"2-digit"}); };
 function info(key, arr){
   try{
