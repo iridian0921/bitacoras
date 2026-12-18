@@ -522,7 +522,7 @@ const leerLS = (k, def) => { try{ return {...def, ...JSON.parse(localStorage.get
 const escribirLS = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} };
 /* autor, rol y captura los manda el script según la clave personal (no se escriben a mano). */
 const syncConfig = () => leerLS(SYNC_CFG, {url:"", clave:"", autor:"", rol:"", captura:true});
-const ROL_TXT = {admin:"administradora", captura:"captura", lectura:"solo lectura"};
+const ROL_TXT = {admin:"administrador", captura:"captura", lectura:"solo lectura"};
 const blobAB64 = b => blobToDataURL(b).then(u => { if (!u) throw new Error("foto"); return u.slice(u.indexOf(",")+1); });
 const b64ABytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const sinLocales = (o, ...k) => { const c = {...o}; k.forEach(x => delete c[x]); return c; };
@@ -552,9 +552,11 @@ function compartir(o){
   const KEY = "bitacoras-sync-" + o.bitacora;
   const st = leerLS(KEY, {url:"", cursor:0, borrar:[], borrarEq:[], ultima:null});
   const guardarSt = () => escribirLS(KEY, st);
-  let enCurso = null, otraVez = false, error = "";
+  let enCurso = null, otraVez = false, error = "", rechazos = 0;
   const activo = () => { const c = syncConfig(); return !!(c.url && c.clave); };
   const puedeSubir = () => syncConfig().captura !== false;
+  /* Borrar o corregir un registro compartido: solo quien lo capturó o el administrador (el script también lo revisa). */
+  const puede = r => { const c = syncConfig(); return !activo() || c.rol === "admin" || !r?.autor || r.autor === c.autor; };
   /* Solo lectura: se ocultan los botones de guardar y queda una nota en su lugar. */
   function aplicarModo(){
     const lect = activo() && !puedeSubir();
@@ -565,7 +567,7 @@ function compartir(o){
       if (!n){ n = document.createElement("span"); n.className = "nota-lectura muted"; n.textContent = "Tu usuario es de solo lectura: puedes consultar, pero no capturar."; b.after(n); }
     });
   }
-  /* El script dice quién eres en cada respuesta: si la administradora cambió tu acceso, se aplica aquí. */
+  /* El script dice quién eres en cada respuesta: si el administrador cambió tu acceso, se aplica aquí. */
   function recordarUsuario(u){
     if (!u || !activo()) return;
     const c = syncConfig();
@@ -631,10 +633,10 @@ function compartir(o){
         if (x.borrado){ if (loc) quitar.add(x.id); continue; }
         if (st.borrarEq.includes(x.id)) continue;
         x.datos = {...x.datos, id:x.id, tag:String(x.datos.tag ?? ""), in:num(x.datos.in)};
-        const upd = x.datos.upd || 0;
-        if (!loc){ o.equipos().push({...x.datos, srvUpd:upd}); cambio = true; }
-        else if (upd > (loc.upd || 0)){ Object.assign(loc, x.datos, {srvUpd:upd}); cambio = true; }
-        else if (upd === (loc.upd || 0)) loc.srvUpd = upd;
+        const upd = x.datos.upd || 0, autor = x.autor || loc?.autor;
+        if (!loc){ o.equipos().push({...x.datos, srvUpd:upd, ...(autor ? {autor} : {})}); cambio = true; }
+        else if (upd > (loc.upd || 0)){ Object.assign(loc, x.datos, {srvUpd:upd}, autor ? {autor} : {}); cambio = true; }
+        else { if (upd === (loc.upd || 0)) loc.srvUpd = upd; if (autor && loc.autor !== autor){ loc.autor = autor; cambio = true; } }
       }
       if (quitar.size){
         o.setEquipos(o.equipos().filter(e => !quitar.has(e.id)));
@@ -643,11 +645,14 @@ function compartir(o){
       }
     }
     const L = o.lecturas(), porId = new Map(L.map(r => [r.id, r])), quitar = new Set();
+    // correcciones que el script no aceptó (el registro es de otra persona): se vuelve a la versión de la hoja
+    const forzar = new Set(res.rechazados || []);
+    rechazos += forzar.size + (res.rechazadosEq || []).length;
     for (const x of res.lecturas || []){
       if (typeof x.id !== "string" || !x.datos) continue;
       const loc = porId.get(x.id);
       if (x.borrado){ if (loc){ quitar.add(x.id); if (loc.foto) o.fotos.del(x.id); } continue; }
-      if (loc && o.editable && (x.datos.upd || 0) > (loc.upd || 0)){
+      if (loc && o.editable && ((x.datos.upd || 0) > (loc.upd || 0) || forzar.has(x.id))){
         // otra persona corrigió el registro: se toma su versión
         for (const k of Object.keys(loc)) delete loc[k];
         Object.assign(loc, x.datos, {id:x.id, srv:true, srvUpd:x.datos.upd || 0});
@@ -686,11 +691,11 @@ function compartir(o){
       const eqs = sube && o.equipos ? o.equipos().filter(e => e.srvUpd === undefined || e.srvUpd !== (e.upd || 0)) : [];
       const res = await llamarScript(cfg, {accion:"sync", bitacora:o.bitacora, desde:st.cursor, borrar, borrarEq,
         subir: lote.map(r => ({id:r.id, datos:sinLocales(r, "srv", "fotoSrv", "foto", "srvUpd", "imgSrv"), vista:o.fila(r)})),
-        equipos: eqs.map(e => ({id:e.id, datos:sinLocales(e, "srvUpd"), vista:o.filaEquipo(e)}))});
+        equipos: eqs.map(e => ({id:e.id, datos:sinLocales(e, "srvUpd", "autor"), vista:o.filaEquipo(e)}))});
       recordarUsuario(res.usuario);
       // las capturadas antes de conectar se suben con tu nombre: el teléfono se queda con el mismo
       lote.forEach((r, i) => { r.srv = true; if (o.editable) r.srvUpd = versiones[i]; if (!r.autor && cfg.autor) r.autor = cfg.autor; });
-      eqs.forEach(e => e.srvUpd = e.upd || 0);
+      eqs.forEach(e => { e.srvUpd = e.upd || 0; if (!e.autor && cfg.autor) e.autor = cfg.autor; });
       st.borrar = st.borrar.filter(id => !borrar.includes(id));
       st.borrarEq = st.borrarEq.filter(id => !borrarEq.includes(id));
       const cambio = aplicar(res);
@@ -741,8 +746,9 @@ function compartir(o){
     if (enCurso){ otraVez = true; return enCurso; }
     enCurso = (async () => {
       try{
+        rechazos = 0;
         do { otraVez = false; await ronda(); } while (otraVez);
-        error = "";
+        error = rechazos ? `${rechazos} cambio(s) no se aplicaron: eran registros de otra persona (solo quien los capturó o el administrador puede borrarlos o corregirlos). Se restauraron como están en la hoja.` : "";
         precargarFotos();
       }catch(e){ error = e.message; }
       finally{ enCurso = null; estadoUI(); }
@@ -756,10 +762,10 @@ function compartir(o){
   function pintarUsuario(){
     const box = $("#syUsuario"); if (!box) return;
     const c = syncConfig();
-    box.innerHTML = activo() && c.autor ? `Conectada como <b>${esc(c.autor)}</b> · ${esc(ROL_TXT[c.rol] || c.rol || "")}${c.captura === false && c.rol !== "lectura" ? " (captura deshabilitada)" : ""}` : "";
+    box.innerHTML = activo() && c.autor ? `Sesión de <b>${esc(c.autor)}</b> · ${esc(ROL_TXT[c.rol] || c.rol || "")}${c.captura === false && c.rol !== "lectura" ? " (captura deshabilitada)" : ""}` : "";
     $("#syAdmin")?.classList.toggle("hidden", !(activo() && c.rol === "admin"));
   }
-  /* Panel de la administradora: acceso y captura de cada persona (la administradora no se puede deshabilitar). */
+  /* Panel del administrador: acceso y captura de cada persona (el administrador no se puede deshabilitar). */
   async function usuarios(cambio){
     const box = $("#syUsers"), sts = $("#syAdmSt");
     estado(sts, cambio ? "Guardando…" : "Cargando…");
@@ -779,7 +785,7 @@ function compartir(o){
     card.innerHTML = `<p class="muted" style="margin-top:0">Sube tus lecturas a la hoja de Google Sheets del equipo y recibe las de los demás. Sin señal se guardan aquí y se suben cuando vuelve. La configuración aplica a todas las bitácoras.</p>
       <div class="campos">
         <label for="syUrl">Dirección del script (termina en /exec)</label><input class="plain" id="syUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(c.url)}">
-        <label for="syClave">Tu clave personal (te la da la administradora)</label><input class="plain clave" id="syClave" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" autocomplete="off" value="${esc(c.clave)}">
+        <label for="syClave">Tu clave personal (te la da el administrador)</label><input class="plain clave" id="syClave" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" autocomplete="off" value="${esc(c.clave)}">
       </div>
       <p class="muted" id="syUsuario" style="margin:8px 0 0"></p>
       <div class="row" style="margin-top:12px">
@@ -829,6 +835,13 @@ function compartir(o){
   return {
     sincronizar, estadoUI,
     autor: () => activo() ? syncConfig().autor : undefined,
+    puede,
+    /* Para los botones de borrar: avisa y devuelve false si el registro es de otra persona. */
+    permitido(r, que = "borrarlo"){
+      if (puede(r)) return true;
+      alert(`Este registro lo capturó ${r.autor}. Solo ${r.autor} o el administrador pueden ${que}.`);
+      return false;
+    },
     /* Borrados que deben llegar a la hoja (solo si la lectura o el equipo ya estaban ahí). */
     borrada(r){ if (r?.srv && !st.borrar.includes(r.id)){ st.borrar.push(r.id); guardarSt(); } },
     equipoBorrado(e){ if (e?.srvUpd !== undefined && !st.borrarEq.includes(e.id)){ st.borrarEq.push(e.id); guardarSt(); } }

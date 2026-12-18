@@ -725,6 +725,7 @@ function renderHis(){
 }
 $("#hisTbl").addEventListener("click", async e => {
   const b = e.target.closest("[data-del]"); if (!b) return;
+  if (!sync.permitido(readings.find(x=>x.id===b.dataset.del))) return;
   if (!confirm("¿Borrar esta lectura? No se puede deshacer.")) return;
   sync.borrada(readings.find(x=>x.id===b.dataset.del));
   readings = readings.filter(x=>x.id!==b.dataset.del); persist(); await fotos.del(b.dataset.del); renderAll(); sync.sincronizar();

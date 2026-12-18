@@ -585,6 +585,7 @@ $("#saveBtn").onclick = () => {
   const st = $("#saveStatus");
   const n = limpia(ed), viejo = baseId ? notaPorId(baseId) : null;
   if (!n.titulo && !SECS.some(s => n.sec[s.k].length) && !n.actividad && !n.fotos.length){ estado(st, "Escribe al menos el título antes de guardar.", true); return; }
+  if (viejo && !sync.puede(viejo)){ estado(st, `Este documento es de ${viejo.autor}: solo ${viejo.autor} o el administrador pueden corregirlo. Para hacer tu propia versión usa «Duplicar» en Guardados.`, true); return; }
   if (JSON.stringify(n).length > 45000){ estado(st, "El documento es demasiado largo para la hoja compartida (más de 45 000 caracteres). Divide el texto en dos.", true); return; }
   n.upd = Date.now();
   const yo = sync.autor(); if (yo) n.editor = yo;     // quién la guardó al último
@@ -664,6 +665,7 @@ $("#lista").addEventListener("click", e => {
   else if (b.dataset.l === "ver") verNota(n.id);
   else if (b.dataset.l === "dup") duplicar(n);
   else if (b.dataset.l === "borrar"){
+    if (!sync.permitido(n)) return;
     if (!confirm(`¿Borrar ${esRep(n) ? "el reporte" : "la nota"} «${n.titulo || "sin título"}» (${fechaTxt(n.fecha)})?${n.srv ? " También se borra de la hoja del equipo." : ""}`)) return;
     notas = notas.filter(x => x !== n); sync.borrada(n); persist();
     if (baseId === n.id){ baseId = null; pintarEstado(); }

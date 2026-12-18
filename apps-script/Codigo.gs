@@ -11,7 +11,7 @@
    rol: "admin"   = siempre tiene acceso y desde la app habilita o deshabilita a los demás.
         "captura" = ve y sube lecturas.
         "lectura" = solo ve: el script rechaza todo lo que intente subir o borrar.
-   El rol es el punto de partida: la administradora puede habilitar o deshabilitar el acceso y la captura
+   El rol es el punto de partida: el administrador puede habilitar o deshabilitar el acceso y la captura
    de cada persona desde la app, sin tocar el script.
    Claves: largas y distintas (puedes generarlas con la función generarClaves de abajo).
    Para quitarle el acceso a alguien al instante, hazlo desde la app; para sacarlo para siempre,
@@ -72,16 +72,16 @@ function doPost(e){
   try{ p = JSON.parse(e.postData.contents); }catch(err){ return json({ok:false, error:"Solicitud inválida."}); }
   if (USUARIOS.every(u => /^CAMBIA_CLAVE_/.test(u.clave))) return json({ok:false, error:"Falta poner las claves de los usuarios en el script y volver a implementar."});
   const u = usuarioDe(p.clave);
-  if (!u){ Utilities.sleep(1500); return json({ok:false, error:"Esa clave no está registrada. Pide tu clave personal a la administradora."}); }
+  if (!u){ Utilities.sleep(1500); return json({ok:false, error:"Esa clave no está registrada. Pide tu clave personal al administrador."}); }
   const yo = estadoDe(u);
-  if (!yo.activo) return json({ok:false, error:"Tu acceso está deshabilitado. Pide a la administradora que lo habilite.", usuario:yo});
+  if (!yo.activo) return json({ok:false, error:"Tu acceso está deshabilitado. Pide al administrador que lo habilite.", usuario:yo});
   if (!POR_BITACORA[p.bitacora]) return json({ok:false, error:"Bitácora desconocida."});
   const conUsuario = o => json(Object.assign(o, {usuario:yo}));
   try{
     if (p.accion === "ping") return conUsuario({ok:true});
     if (p.accion === "foto") return conUsuario(foto(p));
     if (p.accion === "usuarios" || p.accion === "acceso"){
-      if (yo.rol !== "admin") return json({ok:false, error:"Solo la administradora puede cambiar los accesos."});
+      if (yo.rol !== "admin") return json({ok:false, error:"Solo el administrador puede cambiar los accesos."});
       if (p.accion === "acceso") cambiarAcceso(p);
       const P = permisos();
       return conUsuario({ok:true, usuarios:USUARIOS.map(x => estadoDe(x, P))});
@@ -92,7 +92,7 @@ function doPost(e){
     const lock = LockService.getScriptLock();
     lock.waitLock(30000);
     try{
-      if (p.accion === "sync") return conUsuario(sync(p, u.nombre));
+      if (p.accion === "sync") return conUsuario(sync(p, yo));
       if (p.accion === "subirFoto") return conUsuario(subirFoto(p));
     }finally{ lock.releaseLock(); }
     return json({ok:false, error:"Acción desconocida."});
@@ -101,7 +101,7 @@ function doPost(e){
   }
 }
 
-/* p.nombre: a quién (o "*" para todos menos la administradora); p.activo / p.captura: true o false. */
+/* p.nombre: a quién (o "*" para todos menos el administrador); p.activo / p.captura: true o false. */
 function cambiarAcceso(p){
   const P = permisos(), quienes = p.nombre === "*" ? USUARIOS.filter(x => x.rol !== "admin") : USUARIOS.filter(x => x.nombre === p.nombre && x.rol !== "admin");
   quienes.forEach(x => {
@@ -162,19 +162,34 @@ function cambios(H, desde){
   });
   return out;
 }
-function vista(it){
-  const v = Object.assign({}, it.vista || {});
+/* Lo que el teléfono manda para las columnas de lectura. Solo se aceptan las columnas visibles de esa pestaña:
+   las técnicas (Capturó, Foto, Borrado, rev, id, datos) las escribe únicamente el script. Un texto que empieza
+   con = + - @ se guarda como texto (con ' delante) para que la hoja no lo tome como fórmula. */
+function vista(it, clave){
+  const src = it.vista && typeof it.vista === "object" ? it.vista : {}, v = {};
+  HOJAS[clave].vista.forEach(k => { if (k in src) v[k] = comoTexto(src[k]); });
   if (v.Fecha) v.Fecha = new Date(v.Fecha);
   return v;
+}
+function comoTexto(x){
+  if (x === null || x === undefined) return "";
+  if (typeof x === "number" || typeof x === "boolean") return x;
+  const t = String(x);
+  return /^[=+\-@]/.test(t) ? "'" + t : t;
 }
 
 /* ===== sincronización =====
    rev es un contador global: cada renglón nuevo o cambiado recibe el siguiente número,
    y cada teléfono pide "lo que cambió desde el último rev que vi". */
-function sync(p, autor){
+function sync(p, yo){
   const props = PropertiesService.getScriptProperties();
   let rev = Number(props.getProperty("rev") || 0);
-  const ahora = new Date(), remap = {};
+  const ahora = new Date(), remap = {}, autor = yo.nombre, admin = yo.rol === "admin";
+  /* Borrar o corregir: solo quien lo capturó o el administrador. Si alguien más lo intenta, el renglón recibe un rev
+     nuevo para que su teléfono lo vuelva a recibir tal como está en la hoja. */
+  const esSuyo = (T, i) => admin || String(T.filas[i][T.col["Capturó"]] || "") === autor;
+  const rechazados = [], rechazadosEq = [];
+  const rechazar = (T, i, lista, id) => { rev++; actualizar(T, i, {rev}); lista.push(id); };
   const desde = Number(p.desde || 0);
   let E = null;
 
@@ -191,25 +206,34 @@ function sync(p, autor){
         const tag = String(d.tag || "").trim().toLowerCase(), j = porTag.get(tag);
         if (j !== undefined){ remap[it.id] = String(E.filas[j][E.col.id]); return; }   // ya registrado por otra persona
         rev++;
-        nuevos.push(Object.assign(vista(it), {"Capturó":autor, Guardado:ahora, rev, id:it.id, datos:JSON.stringify(d)}));
+        nuevos.push(Object.assign(vista(it, hojaEq), {"Capturó":autor, Guardado:ahora, rev, id:it.id, datos:JSON.stringify(d)}));
         E.porId.set(it.id, -1); porTag.set(tag, -1);
       } else if (i >= 0 && !E.filas[i][E.col.Borrado]){
         let prev = {}; try{ prev = JSON.parse(E.filas[i][E.col.datos] || "{}"); }catch(err){}
         if ((d.upd || 0) > (prev.upd || 0)){
           rev++;
-          actualizar(E, i, Object.assign(vista(it), {"Capturó":autor, Guardado:ahora, rev, datos:JSON.stringify(d)}));
+          actualizar(E, i, Object.assign(vista(it, hojaEq), {Guardado:ahora, rev, datos:JSON.stringify(d)}));   // «Capturó» sigue siendo quien lo dio de alta
         }
       }
     });
     agregar(E, nuevos);
     (p.borrarEq || []).forEach(id => {
       const i = E.porId.get(id);
-      if (i >= 0 && !E.filas[i][E.col.Borrado]){ rev++; actualizar(E, i, {Borrado:ahora, rev}); }
+      if (!(i >= 0) || E.filas[i][E.col.Borrado]) return;
+      if (!esSuyo(E, i)){ rechazar(E, i, rechazadosEq, id); return; }
+      rev++; actualizar(E, i, {Borrado:ahora, rev});
     });
   }
 
-  const H = abrir(POR_BITACORA[p.bitacora]);
+  const clave = POR_BITACORA[p.bitacora], H = abrir(clave);
   const nuevas = [];
+  /* Las lecturas de un equipo borrado se pueden borrar aunque sean de otra persona (se borran con su equipo). */
+  const eqBorrado = i => {
+    if (!E) return false;
+    let d = {}; try{ d = JSON.parse(H.filas[i][H.col.datos] || "{}"); }catch(err){}
+    const j = d.eq ? E.porId.get(String(d.eq)) : undefined;
+    return j >= 0 && !!E.filas[j][E.col.Borrado];
+  };
   (p.subir || []).forEach(it => {
     if (!it || !it.id || !it.datos) return;
     if (H.porId.has(it.id)){                                           // una lectura guardada no cambia…
@@ -217,25 +241,28 @@ function sync(p, autor){
       if (!EDITABLES[p.bitacora] || i < 0 || H.filas[i][H.col.Borrado]) return;
       let prev = {}; try{ prev = JSON.parse(H.filas[i][H.col.datos] || "{}"); }catch(err){}
       if ((it.datos.upd || 0) > (prev.upd || 0)){                      // …salvo en las editables, si es más reciente
+        if (!esSuyo(H, i)){ rechazar(H, i, rechazados, it.id); return; }
         rev++;
-        actualizar(H, i, Object.assign(vista(it), {Guardado:ahora, rev, datos:JSON.stringify(it.datos)}));
+        actualizar(H, i, Object.assign(vista(it, clave), {Guardado:ahora, rev, datos:JSON.stringify(it.datos)}));
       }
       return;
     }
     const d = it.datos;
     if (d.eq && remap[d.eq]) d.eq = remap[d.eq];
     rev++;
-    nuevas.push(Object.assign(vista(it), {"Capturó":autor, Guardado:ahora, rev, id:it.id, datos:JSON.stringify(d)}));
+    nuevas.push(Object.assign(vista(it, clave), {"Capturó":autor, Guardado:ahora, rev, id:it.id, datos:JSON.stringify(d)}));
     H.porId.set(it.id, -1);
   });
   agregar(H, nuevas);
   (p.borrar || []).forEach(id => {
     const i = H.porId.get(id);
-    if (i >= 0 && !H.filas[i][H.col.Borrado]){ rev++; actualizar(H, i, {Borrado:ahora, rev}); }
+    if (!(i >= 0) || H.filas[i][H.col.Borrado]) return;
+    if (!esSuyo(H, i) && !eqBorrado(i)){ rechazar(H, i, rechazados, id); return; }
+    rev++; actualizar(H, i, {Borrado:ahora, rev});
   });
   props.setProperty("rev", String(rev));
 
-  const res = {ok:true, cursor:rev, remap, lecturas:cambios(abrir(POR_BITACORA[p.bitacora]), desde)};
+  const res = {ok:true, cursor:rev, remap, rechazados, rechazadosEq, lecturas:cambios(abrir(clave), desde)};
   if (E){
     const E2 = abrir(hojaEq), destinos = new Set(Object.keys(remap).map(k => remap[k]));
     res.equipos = cambios(E2, desde);
@@ -302,6 +329,10 @@ function foto(p){
   const url = i === undefined ? "" : String(H.filas[i][H.col.Foto] || "");
   const m = url.match(/[-\w]{25,}/);
   if (!m) return {ok:false, error:"Esa lectura no tiene foto en Drive."};
-  const b = DriveApp.getFileById(m[0]).getBlob();
+  const f = DriveApp.getFileById(m[0]);
+  // solo se entregan archivos de la carpeta de fotos, nunca otro archivo del Drive
+  const dentro = id => { const it = f.getParents(); while (it.hasNext()) if (it.next().getId() === id) return true; return false; };
+  if (!dentro(carpeta().getId())) return {ok:false, error:"Esa foto no está en la carpeta de las bitácoras."};
+  const b = f.getBlob();
   return {ok:true, tipo:b.getContentType(), b64:Utilities.base64Encode(b.getBytes())};
 }

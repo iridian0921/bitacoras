@@ -1310,7 +1310,7 @@ function bateria(a){
     ${reps.length ? `<ul class="f" style="font-size:14px">${reps.map(r => `<li>↻ ${fdia(r.fecha)}${r.modelo ? ` · ${r.modelo}` : ""}${r.serie ? ` · serie ${esc(r.serie)}` : ""}${r.nota ? ` · ${esc(r.nota)}` : ""}${r.autor ? ` · ${esc(r.autor)}` : ""} ${r.foto ? `<button class="linkbtn" data-foto="${esc(r.id)}">Ver foto</button>` : ""}<button class="linkbtn" data-borrarrep="${esc(r.id)}">Quitar</button></li>`).join("")}</ul>` : `<p class="muted" style="margin:0">Sin reemplazos registrados.</p>`}`;
 }
 async function borrarReemplazo(id){
-  const r = reemplazos.find(x => x.id === id); if (!r || !confirm("¿Quitar este reemplazo? No se puede deshacer.")) return;
+  const r = reemplazos.find(x => x.id === id); if (!r || !sync.permitido(r, "quitarlo") || !confirm("¿Quitar este reemplazo? No se puede deshacer.")) return;
   sync.borrada(r); reemplazos = reemplazos.filter(x => x.id !== id); persist(); if (r.foto) await fotos.del(id);
   invalidar(); actualizarResumenes(); renderAll(); sync.sincronizar();
 }
