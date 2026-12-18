@@ -179,3 +179,9 @@ i.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:
 table.usuarios td,table.usuarios th{white-space:nowrap;padding:6px 8px;text-align:left}
 /* clave personal: se escribe oculta sin ser campo de contraseña (así Chrome no ofrece guardarla en cada captura) */
 input.clave{-webkit-text-security:disc;text-security:disc}
+
+/* Bitácora sin acceso (el administrador la quitó): cubre la página mientras se borran sus datos y se vuelve al inicio. */
+.sin-acceso{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
+.sin-acceso .card{max-width:420px}
+body.bloqueada{overflow:hidden}
+.usuarios select{min-width:84px}

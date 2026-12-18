@@ -523,6 +523,35 @@ const escribirLS = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); 
 /* autor, rol y captura los manda el script según la clave personal (no se escriben a mano). */
 const syncConfig = () => leerLS(SYNC_CFG, {url:"", clave:"", autor:"", rol:"", captura:true});
 const ROL_TXT = {admin:"administrador", captura:"captura", lectura:"solo lectura"};
+/* Bitácoras compartidas y lo que cada una guarda en el teléfono (para borrarlo si el administrador le quita el acceso). */
+const BITACORAS = {
+  ups:           {nombre:"UPS",                pagina:"ups.html",           ls:["bitacora-ups-standalone-v1", "bitacora-ups-standalone-v1-borrador"], idb:["bitacora-ups-fotos"]},
+  interruptores: {nombre:"Interruptores",      pagina:"interruptores.html", ls:["bitacora-interruptores-v1", "bitacora-interruptores-v1-borrador"], idb:["bitacora-interruptores-fotos"]},
+  calidad:       {nombre:"Calidad",            pagina:"calidad.html",       ls:["bitacora-calidad-v1", "bitacora-calidad-v1-borrador"], idb:["bitacora-calidad-fotos"]},
+  baterias:      {nombre:"Baterías",           pagina:"baterias.html",      ls:["bitacora-baterias-v1", "bitacora-baterias-cfg", "bitacora-baterias-reemplazos"], idb:["bitacora-baterias", "bitacora-baterias-fotos"]},
+  notas:         {nombre:"Notas y reportes",   pagina:"notas.html",         ls:["bitacora-notas-v1", "bitacora-notas-v1-borrador"], idb:["bitacora-notas-fotos"]}
+};
+const NIVEL_TXT = {no:"sin acceso", ver:"solo ve", captura:"captura"};
+/* Nivel de esta persona en una bitácora según lo último que dijo el script: "no", "ver" o "captura".
+   Sin conectar, todo es del teléfono y se puede capturar. */
+function nivelEn(b){
+  const c = syncConfig();
+  if (!(c.url && c.clave)) return "captura";
+  if (c.rol === "admin") return "captura";
+  const n = (c.bitacoras || {})[b];
+  return n === "no" || n === "ver" || n === "captura" ? n : (c.captura === false ? "ver" : "captura");
+}
+/* Borra del teléfono todo lo de una bitácora: lecturas, borrador, estado de sincronización y fotos. */
+function purgar(b){
+  const d = BITACORAS[b]; if (!d) return;
+  [...d.ls, "bitacoras-sync-" + b].forEach(k => { try{ localStorage.removeItem(k); }catch{} });
+  d.idb.forEach(n => { try{ indexedDB.deleteDatabase(n); }catch{} });
+}
+/* Aplica los accesos guardados: borra los datos de las bitácoras sin acceso. Devuelve las que se borraron. */
+function aplicarAccesos(){
+  const c = syncConfig(); if (!(c.url && c.clave) || c.rol === "admin") return [];
+  return Object.keys(BITACORAS).filter(b => nivelEn(b) === "no").map(b => { purgar(b); return b; });
+}
 const blobAB64 = b => blobToDataURL(b).then(u => { if (!u) throw new Error("foto"); return u.slice(u.indexOf(",")+1); });
 const b64ABytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const sinLocales = (o, ...k) => { const c = {...o}; k.forEach(x => delete c[x]); return c; };
@@ -539,7 +568,11 @@ async function llamarScript(cfg, cuerpo){
   finally{ clearTimeout(t); }
   let o; try{ o = await r.json(); }catch{ throw new Error("La dirección no responde como el script de las bitácoras. Revisa que el acceso sea \"Cualquier persona\"."); }
   // un script anterior a esta bitácora no la conoce: hay que pegar el Codigo.gs nuevo en la hoja
-  if (!o.ok) throw new Error(o.error === "Bitácora desconocida." ? "El script de la hoja es de una versión anterior: pega el apps-script/Codigo.gs nuevo y publica una nueva versión (GUIA.md, «Si cambias el script»)." : o.error || "Error del script.");
+  if (!o.ok){
+    const e = new Error(o.error === "Bitácora desconocida." ? "El script de la hoja es de una versión anterior: pega el apps-script/Codigo.gs nuevo y publica una nueva versión (GUIA.md, «Si cambias el script»)." : o.error || "Error del script.");
+    e.usuario = o.usuario; e.sinAcceso = !!o.sinAcceso;
+    throw e;
+  }
   return o;
 }
 
@@ -554,7 +587,8 @@ function compartir(o){
   const guardarSt = () => escribirLS(KEY, st);
   let enCurso = null, otraVez = false, error = "", rechazos = 0;
   const activo = () => { const c = syncConfig(); return !!(c.url && c.clave); };
-  const puedeSubir = () => syncConfig().captura !== false;
+  const nivel = () => nivelEn(o.bitacora);
+  const puedeSubir = () => nivel() === "captura";
   /* Borrar o corregir un registro compartido: solo quien lo capturó o el administrador (el script también lo revisa). */
   const puede = r => { const c = syncConfig(); return !activo() || c.rol === "admin" || !r?.autor || r.autor === c.autor; };
   /* Solo lectura: se ocultan los botones de guardar y queda una nota en su lugar. */
@@ -564,16 +598,31 @@ function compartir(o){
     ["#saveBtn", "#eqSave"].forEach(sel => {
       const b = $(sel); if (!b) return;
       let n = b.parentElement.querySelector(".nota-lectura");
-      if (!n){ n = document.createElement("span"); n.className = "nota-lectura muted"; n.textContent = "Tu usuario es de solo lectura: puedes consultar, pero no capturar."; b.after(n); }
+      if (!n){ n = document.createElement("span"); n.className = "nota-lectura muted"; n.textContent = "En esta bitácora solo puedes consultar: el administrador no te ha dado captura."; b.after(n); }
     });
   }
   /* El script dice quién eres en cada respuesta: si el administrador cambió tu acceso, se aplica aquí. */
   function recordarUsuario(u){
     if (!u || !activo()) return;
-    const c = syncConfig();
-    if (c.autor === u.nombre && c.rol === u.rol && c.captura === u.captura) return;
-    escribirLS(SYNC_CFG, {...c, autor:u.nombre, rol:u.rol, captura:u.captura});
+    const c = syncConfig(), bit = u.bitacoras || c.bitacoras;
+    if (c.autor === u.nombre && c.rol === u.rol && c.captura === u.captura && JSON.stringify(c.bitacoras) === JSON.stringify(bit)) return;
+    escribirLS(SYNC_CFG, {...c, autor:u.nombre, rol:u.rol, captura:u.captura, ...(bit ? {bitacoras:bit} : {})});
+    if (revisarAcceso()) return;
     aplicarModo(); pintarUsuario();
+  }
+  /* Sin acceso a esta bitácora: se borran sus datos del teléfono y se vuelve al inicio. Devuelve true si fue así. */
+  let sinAcceso = false;
+  function revisarAcceso(){
+    aplicarAccesos();
+    if (nivel() !== "no") return false;
+    if (!sinAcceso){
+      sinAcceso = true;
+      const d = document.createElement("div"); d.className = "sin-acceso";
+      d.innerHTML = `<div class="card"><h2>Sin acceso</h2><p>El administrador no te ha dado acceso a <b>${esc(BITACORAS[o.bitacora]?.nombre || o.bitacora)}</b>. Sus datos se borraron de este teléfono.</p><a class="btn" href="index.html">Ir al inicio</a></div>`;
+      document.body.append(d); document.body.classList.add("bloqueada");
+      setTimeout(() => location.replace("index.html"), 2500);
+    }
+    return true;
   }
 
   o.fotos.remoto = async id => {
@@ -683,7 +732,7 @@ function compartir(o){
     if (st.url !== cfg.url) cambioDeHoja(cfg.url);
     // una vez: volver a leer toda la hoja para completar quién capturó las lecturas que ya estaban aquí
     if (!st.autores){ st.cursor = 0; st.autores = 1; }
-    const sube = cfg.captura !== false;
+    const sube = puedeSubir();
     let pend = sube ? o.lecturas().filter(porSubir) : [], primera = true;
     while (primera || pend.length){
       primera = false;
@@ -705,7 +754,7 @@ function compartir(o){
       pend = pend.slice(100);
     }
     // fotos propias que aún no están en Drive
-    if (syncConfig().captura === false) return;
+    if (!puedeSubir()) return;
     for (const r of o.lecturas().filter(r => r.srv && r.foto && !r.fotoSrv)){
       const b = await o.fotos.getLocal(r.id); if (!b) continue;
       await llamarScript(cfg, {accion:"subirFoto", bitacora:o.bitacora, id:r.id, tipo:b.type || "image/jpeg", b64:await blobAB64(b)});
@@ -742,7 +791,7 @@ function compartir(o){
   }
 
   function sincronizar(){
-    if (!activo()) return Promise.resolve();
+    if (!activo() || revisarAcceso()) return Promise.resolve();
     if (enCurso){ otraVez = true; return enCurso; }
     enCurso = (async () => {
       try{
@@ -750,7 +799,7 @@ function compartir(o){
         do { otraVez = false; await ronda(); } while (otraVez);
         error = rechazos ? `${rechazos} cambio(s) no se aplicaron: eran registros de otra persona (solo quien los capturó o el administrador puede borrarlos o corregirlos). Se restauraron como están en la hoja.` : "";
         precargarFotos();
-      }catch(e){ error = e.message; }
+      }catch(e){ error = e.message; if (e.usuario) recordarUsuario(e.usuario); }
       finally{ enCurso = null; estadoUI(); }
     })();
     estadoUI();
@@ -762,7 +811,7 @@ function compartir(o){
   function pintarUsuario(){
     const box = $("#syUsuario"); if (!box) return;
     const c = syncConfig();
-    box.innerHTML = activo() && c.autor ? `Sesión de <b>${esc(c.autor)}</b> · ${esc(ROL_TXT[c.rol] || c.rol || "")}${c.captura === false && c.rol !== "lectura" ? " (captura deshabilitada)" : ""}` : "";
+    box.innerHTML = activo() && c.autor ? `Sesión de <b>${esc(c.autor)}</b> · ${esc(ROL_TXT[c.rol] || c.rol || "")}${c.rol !== "admin" ? ` · en esta bitácora: ${esc(NIVEL_TXT[nivel()])}` : ""}` : "";
     $("#syAdmin")?.classList.toggle("hidden", !(activo() && c.rol === "admin"));
   }
   /* Panel del administrador: acceso y captura de cada persona (el administrador no se puede deshabilitar). */
@@ -772,11 +821,12 @@ function compartir(o){
     try{
       const r = await llamarScript(syncConfig(), {accion: cambio ? "acceso" : "usuarios", bitacora:o.bitacora, ...(cambio || {})});
       recordarUsuario(r.usuario);
-      box.innerHTML = `<table class="usuarios"><thead><tr><th>Persona</th><th>Rol base</th><th>Acceso</th><th>Captura</th></tr></thead><tbody>${r.usuarios.map(u => {
-        const adm = u.rol === "admin";
-        return `<tr><td><b>${esc(u.nombre)}</b></td><td>${esc(ROL_TXT[u.rol] || u.rol)}</td>
-          <td><label><input type="checkbox" data-u="${esc(u.nombre)}" data-k="activo"${u.activo ? " checked" : ""}${adm ? " disabled" : ""}> ${u.activo ? "Habilitado" : "Deshabilitado"}</label></td>
-          <td><label><input type="checkbox" data-u="${esc(u.nombre)}" data-k="captura"${u.captura ? " checked" : ""}${adm || !u.activo ? " disabled" : ""}> ${u.captura ? "Puede capturar" : "Solo ve"}</label></td></tr>`; }).join("")}</tbody></table>`;
+      const B = Object.keys(BITACORAS);
+      box.innerHTML = `<table class="usuarios"><thead><tr><th>Persona</th><th>Acceso</th>${B.map(b => `<th>${esc(BITACORAS[b].nombre)}</th>`).join("")}</tr></thead><tbody>${r.usuarios.map(u => {
+        const adm = u.rol === "admin", bit = u.bitacoras || {};
+        return `<tr><td><b>${esc(u.nombre)}</b><br><span class="muted">${esc(ROL_TXT[u.rol] || u.rol)}</span></td>
+          <td><label><input type="checkbox" data-u="${esc(u.nombre)}" data-k="activo"${u.activo ? " checked" : ""}${adm ? " disabled" : ""}> ${u.activo ? "Sí" : "No"}</label></td>
+          ${B.map(b => adm ? `<td class="muted">Todo</td>` : `<td><select data-u="${esc(u.nombre)}" data-b="${b}" aria-label="${esc(u.nombre)} en ${esc(BITACORAS[b].nombre)}"${u.activo ? "" : " disabled"}>${["no", "ver", "captura"].map(n => `<option value="${n}"${(bit[b] || (u.captura ? "captura" : "ver")) === n ? " selected" : ""}>${{no:"—", ver:"Ve", captura:"Captura"}[n]}</option>`).join("")}</select></td>`).join("")}</tr>`; }).join("")}</tbody></table>`;
       estado(sts, cambio ? "Guardado. Se aplica en su siguiente sincronización." : "");
     }catch(e){ estado(sts, e.message, true); }
   }
@@ -795,7 +845,7 @@ function compartir(o){
       <div class="status" id="syStatus"></div>
       <div id="syAdmin" class="hidden" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">
         <h3 style="margin:0 0 6px">Usuarios</h3>
-        <p class="muted" style="margin:0 0 8px">Habilita o deshabilita el acceso y la captura de cada persona. Tú siempre tienes acceso. Los cambios se aplican en su siguiente sincronización; lo que ya tengan en su teléfono no se borra.</p>
+        <p class="muted" style="margin:0 0 8px">Elige qué bitácoras ve cada persona: <b>—</b> no la ve, <b>Ve</b> consulta sin guardar, <b>Captura</b> ve y guarda. Tú siempre tienes todo. Los cambios se aplican en su siguiente sincronización. Si le quitas una bitácora, sus datos se borran de su teléfono; lo que ya está en la hoja no se toca.</p>
         <div class="row"><button class="btn sec" id="syVer">Ver usuarios</button><button class="btn sec" id="syTodosNo">Deshabilitar a todos</button><button class="btn sec" id="syTodosSi">Habilitar a todos</button></div>
         <div class="tbl-wrap" id="syUsers" style="margin-top:8px"></div>
         <div class="status" id="syAdmSt"></div>
@@ -810,7 +860,8 @@ function compartir(o){
       try{ r = await llamarScript(nueva, {accion:"ping", bitacora:o.bitacora}); }
       catch(e){ estado(sts, e.message, true); $("#sySave").disabled = false; return; }
       const u = r.usuario || {};
-      escribirLS(SYNC_CFG, {...nueva, autor:u.nombre || "", rol:u.rol || "", captura:u.captura !== false}); error = "";
+      escribirLS(SYNC_CFG, {...nueva, autor:u.nombre || "", rol:u.rol || "", captura:u.captura !== false, ...(u.bitacoras ? {bitacoras:u.bitacoras} : {})}); error = "";
+      if (revisarAcceso()) return;
       $("#sySave").disabled = false;
       aplicarModo(); pintarUsuario();
       await sincronizar();
@@ -822,10 +873,14 @@ function compartir(o){
     $("#syVer").onclick = () => usuarios();
     $("#syTodosNo").onclick = () => { if (confirm("¿Deshabilitar el acceso de todos menos el tuyo?")) usuarios({nombre:"*", activo:false}); };
     $("#syTodosSi").onclick = () => usuarios({nombre:"*", activo:true});
-    $("#syUsers").addEventListener("change", e => { const x = e.target.closest("input[data-u]"); if (x) usuarios({nombre:x.dataset.u, [x.dataset.k]:x.checked}); });
+    $("#syUsers").addEventListener("change", e => {
+      const x = e.target.closest("input[data-u]"), s = e.target.closest("select[data-u]");
+      if (x) usuarios({nombre:x.dataset.u, [x.dataset.k]:x.checked});
+      if (s) usuarios({nombre:s.dataset.u, bitacora:s.dataset.b, nivel:s.value});
+    });
     pintarUsuario();
   }
-  aplicarModo();
+  if (!revisarAcceso()) aplicarModo();
   $("#syncBar")?.addEventListener("click", () => { error = ""; sincronizar(); });
 
   addEventListener("online", () => sincronizar());
@@ -862,5 +917,5 @@ const PAGINA = 200;
 return {verMas, PAGINA, LOGO, logo, vigilarVersion, $, esc, num, pct, fx, fdate, isoLocal, nowLocal, stamp, download, descargarCSV, estado,
   fotosDB, capturaFoto, reducir, visorFotos, DRAFT_KEY, pestanas, grafica, svgGrafica, horaCaptura, marcaHora,
   cssInforme, docInforme, figurasInforme, accionesInforme,
-  respaldo, renderUso, revisarEntorno, avisoBorrador, nuevoId, compartir, syncConfig};
+  respaldo, renderUso, revisarEntorno, avisoBorrador, nuevoId, compartir, syncConfig, BITACORAS, nivelEn, aplicarAccesos};
 })();

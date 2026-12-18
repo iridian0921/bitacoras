@@ -30,14 +30,19 @@ function generarClaves(){
 }
 
 /* Lo que el administrador cambia desde la app se guarda en las propiedades del script:
-   {nombre: {activo:bool, captura:bool}}. Sin cambio, cada quien queda activo y captura según su rol. */
+   {nombre: {activo:bool, captura:bool, bit:{ups:"no"|"ver"|"captura", …}}}. Sin cambio, cada quien queda activo
+   y con el nivel de su rol en todas las bitácoras ("captura", o "ver" para solo lectura). "captura" (sin bitácora)
+   es el permiso de versiones anteriores y sigue sirviendo de punto de partida. */
+const NIVELES = ["no", "ver", "captura"];
 function permisos(){
   try{ return JSON.parse(PropertiesService.getScriptProperties().getProperty("permisos") || "{}"); }catch(err){ return {}; }
 }
 function estadoDe(u, P){
-  const x = (P || permisos())[u.nombre] || {};
-  if (u.rol === "admin") return {nombre:u.nombre, rol:u.rol, activo:true, captura:true};
-  return {nombre:u.nombre, rol:u.rol, activo:x.activo !== false, captura:typeof x.captura === "boolean" ? x.captura : u.rol === "captura"};
+  const x = (P || permisos())[u.nombre] || {}, bitacoras = {};
+  const admin = u.rol === "admin";
+  const base = admin || (typeof x.captura === "boolean" ? x.captura : u.rol === "captura") ? "captura" : "ver";
+  Object.keys(POR_BITACORA).forEach(b => { bitacoras[b] = admin ? "captura" : NIVELES.indexOf((x.bit || {})[b]) >= 0 ? x.bit[b] : base; });
+  return {nombre:u.nombre, rol:u.rol, activo:admin || x.activo !== false, captura:base === "captura", bitacoras};
 }
 function usuarioDe(clave){
   if (typeof clave !== "string" || clave.length < 8 || /^CAMBIA_CLAVE_/.test(clave)) return null;
@@ -76,9 +81,13 @@ function doPost(e){
   const yo = estadoDe(u);
   if (!yo.activo) return json({ok:false, error:"Tu acceso está deshabilitado. Pide al administrador que lo habilite.", usuario:yo});
   if (!POR_BITACORA[p.bitacora]) return json({ok:false, error:"Bitácora desconocida."});
+  const nivel = yo.bitacoras[p.bitacora];
+  yo.captura = nivel === "captura";                   // en esta bitácora
   const conUsuario = o => json(Object.assign(o, {usuario:yo}));
   try{
     if (p.accion === "ping") return conUsuario({ok:true});
+    if (nivel === "no" && p.accion !== "usuarios" && p.accion !== "acceso")
+      return json({ok:false, sinAcceso:true, error:"No tienes acceso a esta bitácora. Pide al administrador que te la habilite.", usuario:yo});
     if (p.accion === "foto") return conUsuario(foto(p));
     if (p.accion === "usuarios" || p.accion === "acceso"){
       if (yo.rol !== "admin") return json({ok:false, error:"Solo el administrador puede cambiar los accesos."});
@@ -88,7 +97,7 @@ function doPost(e){
     }
     // solo lectura: nada se sube ni se borra
     if (!yo.captura && (p.accion === "subirFoto" || (p.subir || []).length || (p.borrar || []).length || (p.equipos || []).length || (p.borrarEq || []).length))
-      return json({ok:false, error:"Tu usuario es de solo lectura: no puede subir ni borrar.", usuario:yo});
+      return json({ok:false, error:"En esta bitácora tu usuario es de solo lectura: no puede subir ni borrar.", usuario:yo});
     const lock = LockService.getScriptLock();
     lock.waitLock(30000);
     try{
@@ -101,13 +110,15 @@ function doPost(e){
   }
 }
 
-/* p.nombre: a quién (o "*" para todos menos el administrador); p.activo / p.captura: true o false. */
+/* p.nombre: a quién (o "*" para todos menos el administrador); p.activo / p.captura: true o false;
+   p.bitacora + p.nivel ("no", "ver" o "captura"): el nivel de esa persona en esa bitácora. */
 function cambiarAcceso(p){
   const P = permisos(), quienes = p.nombre === "*" ? USUARIOS.filter(x => x.rol !== "admin") : USUARIOS.filter(x => x.nombre === p.nombre && x.rol !== "admin");
   quienes.forEach(x => {
     const e = P[x.nombre] || {};
     if (typeof p.activo === "boolean") e.activo = p.activo;
     if (typeof p.captura === "boolean") e.captura = p.captura;
+    if (POR_BITACORA[p.bitacora] && NIVELES.indexOf(p.nivel) >= 0) e.bit = Object.assign({}, e.bit, {[p.bitacora]:p.nivel});
     P[x.nombre] = e;
   });
   PropertiesService.getScriptProperties().setProperty("permisos", JSON.stringify(P));

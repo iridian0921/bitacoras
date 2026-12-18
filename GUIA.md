@@ -50,7 +50,7 @@ Si solo tienes CSV exportados de la bitácora de UPS: **Ajustes → Importar CSV
 ## 7. Publicar una actualización
 
 1. Sube los archivos nuevos al repositorio (Add file → Upload files, reemplazan a los anteriores).
-2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v45";` por el siguiente (`"bitacoras-v46"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
+2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v46";` por el siguiente (`"bitacoras-v47"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
 3. En el teléfono, abre la app con internet. Cuando termine de descargar la versión nueva aparece abajo el aviso **"Hay una versión nueva de la app"**: toca **Actualizar**. Tus datos no se tocan. La pantalla de inicio muestra la versión instalada.
 4. Si el teléfono se queda con una versión vieja, abre en Chrome `https://tuusuario.github.io/bitacoras/reparar.html` y toca **Reparar ahora** (también está el botón **Reparar actualización** en la pantalla de inicio). Vuelve a descargar el programa sin borrar lecturas, fotos ni ajustes. Esa página siempre se baja del servidor, aunque la copia del teléfono esté atorada, y muestra un diagnóstico que puedes copiar.
 
@@ -106,9 +106,14 @@ Después de editar `Codigo.gs`: **Implementar → Administrar implementaciones �
 
 ### Usuarios y permisos
 
-- **Administrador (Iridian):** siempre tiene acceso. En **Ajustes → Compartir con el equipo → Usuarios → Ver usuarios** habilita o deshabilita el **acceso** y la **captura** de cada persona, o de todos a la vez («Deshabilitar a todos» / «Habilitar a todos»). No se necesita tocar el script; el cambio se aplica en la siguiente sincronización de esa persona.
-- **Captura:** ve y sube lecturas, fotos, equipos y borrados.
-- **Solo lectura (Gerardo):** ve todo lo del equipo, pero en su app no aparecen los botones de guardar y el script rechaza cualquier intento de subir o borrar. El administrador puede habilitarle la captura desde el mismo panel.
+- **Administrador (Iridian):** siempre tiene acceso a todo. En **Ajustes → Compartir con el equipo → Usuarios → Ver usuarios** aparece una tabla con cada persona y cada bitácora. Ahí habilita o deshabilita el **acceso** de cada quien (o de todos a la vez con «Deshabilitar a todos» / «Habilitar a todos») y elige su nivel en cada bitácora. No se necesita tocar el script; el cambio se aplica en la siguiente sincronización de esa persona.
+- **Niveles por bitácora** (UPS, Interruptores, Calidad, Baterías, Notas y reportes):
+  - **—** (sin acceso): la bitácora desaparece de su inicio, el script no le manda ni le acepta nada de ella y **sus datos se borran de su teléfono** (lecturas, borrador y fotos). Lo que ya está en la hoja no se toca. Si la abre por un enlace directo, ve «Sin acceso» y vuelve al inicio.
+  - **Ve:** consulta todo lo del equipo en esa bitácora, pero no aparecen los botones de guardar y el script rechaza lo que intente subir o borrar.
+  - **Captura:** ve y sube lecturas, fotos, equipos y borrados (borrar o corregir, solo lo suyo).
+- **Punto de partida:** quien tiene rol de captura empieza con «Captura» en todas; Gerardo (solo lectura), con «Ve» en todas.
+- Los simuladores (Transferencia CTOS1, Sincronización) y las herramientas (Diagnóstico, Reparar) no tienen datos del equipo: los ven todos.
+- Requiere el `Codigo.gs` de la v46 o posterior.
 - **Deshabilitado:** el script ya no le responde. Lo que tenga en su teléfono no se borra, pero ya no recibe ni envía nada.
 
 ### Seguridad
