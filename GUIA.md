@@ -50,7 +50,7 @@ Si solo tienes CSV exportados de la bitácora de UPS: **Ajustes → Importar CSV
 ## 7. Publicar una actualización
 
 1. Sube los archivos nuevos al repositorio (Add file → Upload files, reemplazan a los anteriores).
-2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v44";` por el siguiente (`"bitacoras-v45"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
+2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v45";` por el siguiente (`"bitacoras-v46"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
 3. En el teléfono, abre la app con internet. Cuando termine de descargar la versión nueva aparece abajo el aviso **"Hay una versión nueva de la app"**: toca **Actualizar**. Tus datos no se tocan. La pantalla de inicio muestra la versión instalada.
 4. Si el teléfono se queda con una versión vieja, abre en Chrome `https://tuusuario.github.io/bitacoras/reparar.html` y toca **Reparar ahora** (también está el botón **Reparar actualización** en la pantalla de inicio). Vuelve a descargar el programa sin borrar lecturas, fotos ni ajustes. Esa página siempre se baja del servidor, aunque la copia del teléfono esté atorada, y muestra un diagnóstico que puedes copiar.
 
@@ -63,7 +63,7 @@ Cada persona captura en su teléfono como siempre. Cuando hay señal, la app sub
 1. En Google Drive crea una hoja de cálculo nueva, por ejemplo "Bitácoras del sitio".
 2. En la hoja: **Extensiones → Apps Script**.
 3. Borra lo que aparece y pega todo el contenido del archivo `apps-script/Codigo.gs` de este repositorio.
-4. **Claves personales.** Arriba del script está el cuadro `USUARIOS` (Iridian administradora; Gerardo solo lectura; Diana, Jorge y Manuel captura). Cada persona necesita su propia clave:
+4. **Claves personales.** Arriba del script está el cuadro `USUARIOS` (Iridian administrador; Gerardo solo lectura; Diana, Jorge y Manuel captura). Cada persona necesita su propia clave:
    - Presiona **Guardar** (ícono de disco), elige la función **generarClaves** en la lista de arriba y toca **Ejecutar**. En el **Registro de ejecución** aparecen 5 claves de 16 caracteres.
    - Copia cada una en su renglón, en lugar de `CAMBIA_CLAVE_…`. No reutilices claves ni uses palabras fáciles.
    - Entrégale a cada quien **solo la suya**, en persona o por mensaje directo (no en un grupo).
@@ -79,7 +79,7 @@ Las pestañas **UPS**, **Interruptores**, **Equipos interruptores**, **Calidad d
 
 ### Conectar cada teléfono
 
-En cualquiera de las bitácoras: **Ajustes → Compartir con el equipo**. Pega la dirección del script, escribe **tu clave personal** y toca **Conectar y sincronizar**. Abajo aparece «Conectada como …» con tu nombre y tu rol: el nombre lo pone el script según la clave, así nadie puede capturar a nombre de otra persona. Basta hacerlo en una bitácora: la configuración aplica a todas.
+En cualquiera de las bitácoras: **Ajustes → Compartir con el equipo**. Pega la dirección del script, escribe **tu clave personal** y toca **Conectar y sincronizar**. Abajo aparece «Sesión de …» con tu nombre y tu rol: el nombre lo pone el script según la clave, así nadie puede capturar a nombre de otra persona. Basta hacerlo en una bitácora: la configuración aplica a todas.
 
 La primera vez se suben todas las lecturas que ya tenías en el teléfono. Arriba de cada bitácora aparece la barra ☁ con el estado. Tócala para sincronizar en ese momento.
 
@@ -89,8 +89,10 @@ La primera vez se suben todas las lecturas que ya tenías en el teléfono. Arrib
 - **Fotos:** se bajan de Drive la primera vez que las abres o generas un informe.
 - **Interruptores y medidores de calidad:** el catálogo (y en interruptores, las líneas base) también se comparte.
 - **Baterías:** la telemetría diaria de Gexia se queda en el teléfono que cargó los CSV. Se comparten el **resumen mensual de cada banco** (estado, conteos, resistencia mediana, flotación, hallazgos y las 20 baterías más urgentes) y el **registro de reemplazos** con su foto. Quien no cargó los CSV ve los bancos con ☁ y puede generar el informe con esos resúmenes. La telemetría de los cargadores (CSV `CARGADORES_LADO_A` y `_B`) también se queda en el teléfono, agrupada por hora; no se sube a la hoja. Si dos personas dan de alta el mismo identificador, se queda el primero y las lecturas del segundo se pasan a ese.
-- **Notas informativas:** cada nota es un renglón (fecha, título, OT, sitio, área, ubicación, emisor, destinatario, conclusiones y número de fotos). A diferencia de las lecturas, una nota se puede corregir después de guardada: la corrección llega a todos y se queda la versión que se guardó al último. Las fotos y las firmas se suben una por una a Drive y los demás las bajan al abrir la nota o generar el PDF. Para compartir notas, la hoja necesita el `Codigo.gs` de la v42 o posterior.
+- **Notas informativas:** cada nota es un renglón (fecha, título, OT, sitio, área, ubicación, emisor, destinatario, conclusiones y número de fotos). A diferencia de las lecturas, una nota se puede corregir después de guardada (solo quien la capturó o el administrador): la corrección llega a todos y se queda la versión que se guardó al último. Para hacer tu propia versión de la nota de otra persona usa **Duplicar**. Las fotos y las firmas se suben una por una a Drive y los demás las bajan al abrir la nota o generar el PDF. Para compartir notas, la hoja necesita el `Codigo.gs` de la v42 o posterior.
 - **Borrados:** borra siempre desde la app (Historial → Borrar), no en la hoja; así el borrado llega a todos los teléfonos. En la hoja la lectura queda marcada con la fecha en la columna "Borrado".
+- **Quién puede borrar o corregir:** cada registro (lectura, nota, reemplazo o equipo) solo lo puede borrar o corregir **quien lo capturó** (columna «Capturó») o **el administrador**. Al borrar un equipo se borran también sus lecturas, aunque sean de otras personas. Los datos de un equipo (por ejemplo, la línea base) los puede actualizar cualquiera con captura. Si alguien lo intenta desde una app sin actualizar, el script no lo acepta y el registro vuelve a aparecer en su teléfono. Requiere el `Codigo.gs` de la v45 o posterior.
+- **Protección de la hoja (v45):** el script solo escribe en las columnas de lectura lo que manda el teléfono; las técnicas (Capturó, Foto, Borrado, rev, id, datos) las llena él mismo. Un texto que empieza con `=`, `+`, `-` o `@` se guarda como texto (con `'` delante, que no se ve) para que la hoja no lo tome como fórmula. Y el script solo entrega fotos de la carpeta «Bitácoras - fotos», nunca otro archivo de tu Drive.
 - **Columnas de la derecha:** `rev`, `id` y `datos` las usa la app. No las edites.
 - **Parámetros:** los de UPS y los límites de interruptores y de calidad de energía siguen siendo de cada teléfono.
 
@@ -104,9 +106,9 @@ Después de editar `Codigo.gs`: **Implementar → Administrar implementaciones �
 
 ### Usuarios y permisos
 
-- **Administradora (Iridian):** siempre tiene acceso. En **Ajustes → Compartir con el equipo → Usuarios → Ver usuarios** habilita o deshabilita el **acceso** y la **captura** de cada persona, o de todos a la vez («Deshabilitar a todos» / «Habilitar a todos»). No se necesita tocar el script; el cambio se aplica en la siguiente sincronización de esa persona.
+- **Administrador (Iridian):** siempre tiene acceso. En **Ajustes → Compartir con el equipo → Usuarios → Ver usuarios** habilita o deshabilita el **acceso** y la **captura** de cada persona, o de todos a la vez («Deshabilitar a todos» / «Habilitar a todos»). No se necesita tocar el script; el cambio se aplica en la siguiente sincronización de esa persona.
 - **Captura:** ve y sube lecturas, fotos, equipos y borrados.
-- **Solo lectura (Gerardo):** ve todo lo del equipo, pero en su app no aparecen los botones de guardar y el script rechaza cualquier intento de subir o borrar. La administradora puede habilitarle la captura desde el mismo panel.
+- **Solo lectura (Gerardo):** ve todo lo del equipo, pero en su app no aparecen los botones de guardar y el script rechaza cualquier intento de subir o borrar. El administrador puede habilitarle la captura desde el mismo panel.
 - **Deshabilitado:** el script ya no le responde. Lo que tenga en su teléfono no se borra, pero ya no recibe ni envía nada.
 
 ### Seguridad

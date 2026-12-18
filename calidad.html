@@ -628,6 +628,7 @@ $("#eqList").addEventListener("click", ev => {
     editId = e.id; llenarForm(e);
     $("#eqFormTitle").textContent = "Editar medidor"; $("#eqCancel").classList.remove("hidden"); window.scrollTo({top:0, behavior:"smooth"});
   } else {
+    if (!sync.permitido(e)) return;
     const n = lecturas.filter(r => r.eq === e.id).length;
     if (!confirm(`¿Borrar ${e.tag}${n ? ` y sus ${n} lectura(s)` : ""}? No se puede deshacer.`)) return;
     lecturas.filter(r => r.eq === e.id).forEach(r => { sync.borrada(r); if (r.foto) fotos.del(r.id); });
@@ -746,6 +747,7 @@ function renderHis(){
 }
 $("#hisTbl").addEventListener("click", async ev => {
   const b = ev.target.closest("[data-del]"); if (!b) return;
+  if (!sync.permitido(lecturas.find(q => q.id === b.dataset.del))) return;
   if (!confirm("¿Borrar esta lectura? No se puede deshacer.")) return;
   sync.borrada(lecturas.find(q => q.id === b.dataset.del));
   lecturas = lecturas.filter(q => q.id !== b.dataset.del); persist(); await fotos.del(b.dataset.del); renderAll(); sync.sincronizar();
