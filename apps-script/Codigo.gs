@@ -8,11 +8,11 @@
 /* ===== usuarios =====
    Cada persona tiene su propia clave; la escribe en la app (Ajustes → Compartir con el equipo).
    La hoja registra como "Capturó" el nombre de este cuadro, no lo que cada quien escriba en su teléfono.
-   rol: "admin"   = siempre tiene acceso y desde la app habilita o deshabilita a los demás.
-        "captura" = ve y sube lecturas.
-        "lectura" = solo ve: el script rechaza todo lo que intente subir o borrar.
-   El rol es el punto de partida: el administrador puede habilitar o deshabilitar el acceso y la captura
-   de cada persona desde la app, sin tocar el script.
+   rol: "admin"   = siempre tiene acceso a todo y desde la app administra a los demás.
+        "captura" = empieza con «Captura» en todas las bitácoras.
+        "lectura" = empieza con «Ve» en todas (solo consulta).
+   El rol es el punto de partida: desde la app el administrador habilita o deshabilita a cada persona y elige
+   su nivel en cada bitácora (sin acceso, ve o captura), sin tocar el script.
    Claves: largas y distintas (puedes generarlas con la función generarClaves de abajo).
    Para quitarle el acceso a alguien al instante, hazlo desde la app; para sacarlo para siempre,
    borra su renglón o cámbiale la clave y vuelve a implementar. */
