@@ -4,18 +4,30 @@ Con esto las bitácoras quedan en una dirección fija (por ejemplo `https://tuus
 
 Lo que se publica es solo el programa. Tus lecturas se guardan en el teléfono y **no se suben al repositorio**. Solo salen del teléfono si activas "Compartir con el equipo" (sección 8), y entonces van a tu hoja de Google Sheets. No subas respaldos (.json) ni CSV al repositorio.
 
+## Qué incluye
+
+- **UPS:** lecturas de carga por rama (A y B) y revisión contra los límites.
+- **Interruptores ETU45B:** captura guiada de corrientes y ajustes, línea base y control de cambios.
+- **Calidad de energía:** carátula del PowerLogic, revisión contra ANSI C84.1, Código de Red e IEEE 519.
+- **Baterías UPS:** lee los CSV de Gexia, marca el estado de cada batería y registra reemplazos.
+- **Notas y reportes fotográficos:** formatos de nota informativa y reporte fotográfico con fotos, firmas y PDF.
+- **Simuladores:** sincronización generador–red y tablero de transferencia CTOS I (solo aprendizaje, sin datos).
+- **Herramientas:** Diagnóstico y Reparar actualización.
+
+Cada bitácora tiene su **Informe** (PDF), excepto Notas y reportes, que se imprimen desde **Vista / PDF**. Todas tienen **Ajustes** con respaldo.
+
 ## 1. Crear la cuenta y el repositorio (una sola vez, 10 minutos, mejor desde la PC)
 
 1. Entra a github.com y crea una cuenta gratuita.
 2. Arriba a la derecha: **+ → New repository**.
-3. Nombre: `bitacoras`. Déjalo en **Public** (GitHub Pages gratuito requiere repositorio público; el código no contiene datos del sitio).
+3. Nombre: `bitacoras`. Déjalo en **Public** (GitHub Pages gratuito requiere repositorio público; el código no contiene lecturas ni claves).
 4. Marca **Add a README file** y presiona **Create repository**.
 
 ## 2. Subir los archivos
 
 1. Descomprime el ZIP en tu PC.
 2. En el repositorio: **Add file → Upload files**.
-3. Arrastra **todo el contenido** de la carpeta `bitacoras` (index.html, ups.html, interruptores.html, calidad.html, baterias.html, sincronizacion.html, transferencia-ctos1.html, diagnostico.html, comun.css, comun.js, sw.js, manifest.webmanifest y la carpeta icons). Deben quedar en la raíz del repositorio, no dentro de otra carpeta.
+3. Arrastra **todo el contenido** de la carpeta `bitacoras`: todas las páginas `.html`, `comun.css`, `comun.js`, `sw.js`, `manifest.webmanifest` y las carpetas `icons` y `apps-script` (la lista completa está en el README). Deben quedar en la raíz del repositorio, no dentro de otra carpeta.
 4. Abajo presiona **Commit changes**.
 
 ## 3. Activar GitHub Pages
@@ -104,6 +116,8 @@ La hoja necesita el `Codigo.gs` actualizado. Copia el archivo nuevo completo, vu
 
 Después de editar `Codigo.gs`: **Implementar → Administrar implementaciones → ✏️ → Versión: Nueva versión → Implementar**. Así la dirección no cambia. Si creas una implementación nueva, la dirección cambia y hay que pegarla otra vez en cada teléfono.
 
+Si pegas el archivo nuevo completo, **vuelve a poner las claves** en el cuadro `USUARIOS` antes de publicar; si no, nadie se podrá conectar. Los permisos que diste desde la app se conservan.
+
 ### Usuarios y permisos
 
 - **Administrador (Iridian):** siempre tiene acceso a todo. En **Ajustes → Compartir con el equipo → Usuarios → Ver usuarios** aparece una tabla con cada persona y cada bitácora. Ahí habilita o deshabilita el **acceso** de cada quien (o de todos a la vez con «Deshabilitar a todos» / «Habilitar a todos») y elige su nivel en cada bitácora. No se necesita tocar el script; el cambio se aplica en la siguiente sincronización de esa persona.
@@ -113,8 +127,8 @@ Después de editar `Codigo.gs`: **Implementar → Administrar implementaciones �
   - **Captura:** ve y sube lecturas, fotos, equipos y borrados (borrar o corregir, solo lo suyo).
 - **Punto de partida:** quien tiene rol de captura empieza con «Captura» en todas; Gerardo (solo lectura), con «Ve» en todas.
 - Los simuladores (Transferencia CTOS1, Sincronización) y las herramientas (Diagnóstico, Reparar) no tienen datos del equipo: los ven todos.
-- Requiere el `Codigo.gs` de la v46 o posterior.
 - **Deshabilitado:** el script ya no le responde. Lo que tenga en su teléfono no se borra, pero ya no recibe ni envía nada.
+- Los niveles por bitácora requieren el `Codigo.gs` de la v46 o posterior.
 
 ### Seguridad
 
@@ -132,9 +146,9 @@ En el inicio, **Notas y reportes fotográficos**. Arriba del formulario eliges e
 3. **Memoria fotográfica:** «Tomar foto» o «Galería» (varias a la vez). Cada foto lleva su pie (opcional) y se puede mover o quitar. En el PDF van de 2 en 2.
 4. **Firmas:** quien elabora y quien revisa, con nombre y cargo. «Firmar» abre un recuadro para firmar con el dedo. La última firma de cada persona se guarda en ese teléfono y se puede reutilizar con «Usar firma guardada».
 5. **Revisión antes de emitir:** dice qué falta (título, OT, secciones vacías, fotos, firmas).
-6. **Guardar nota** y luego **Vista / PDF → Imprimir / PDF → Guardar como PDF** (tamaño Carta). «Compartir resumen» manda el texto por WhatsApp. Si en el PDF aparecen arriba la fecha, la hora o el nombre de la página, en el diálogo de impresión abre «Más opciones» y desmarca «Encabezados y pies de página» (Chrome lo recuerda).
+6. **Guardar** y luego **Vista / PDF → Imprimir / PDF → Guardar como PDF** (tamaño Carta). «Compartir resumen» manda el texto por WhatsApp. Si en el PDF aparecen arriba la fecha, la hora o el nombre de la página, en el diálogo de impresión abre «Más opciones» y desmarca «Encabezados y pies de página» (Chrome lo recuerda).
 
-Mientras escribes se guarda un borrador: si se cierra la app, al volver sigue ahí. En **Mis notas** están todas, con buscador, y los botones Abrir (para corregir), Vista / PDF, Duplicar (copia el texto, sin fotos ni firmas) y Borrar. El código del formato, el nombre del documento y la leyenda del encabezado se cambian en **Ajustes → Formato**.
+Mientras escribes se guarda un borrador: si se cierra la app, al volver sigue ahí. En **Guardados** están todas, con buscador, y los botones Abrir (para corregir), Vista / PDF, Duplicar (copia el texto, sin fotos ni firmas) y Borrar. El código del formato, el nombre del documento y la leyenda del encabezado se cambian en **Ajustes → Formato**.
 
 **Reporte fotográfico:** título, sitio, OT, fecha, quién ejecutó la actividad (varios nombres separados por coma), quién la supervisó, a quién va dirigido y la actividad. Abajo de cada foto se escribe lo que se hizo («Se realiza reapriete de terminales.»); las descripciones que ya usaste aparecen como sugerencias. Lleva una sola firma, la de **Vo.Bo.**, que toma el nombre de quien supervisó (se puede cambiar). El PDF sale en **hoja carta horizontal** con el encabezado en cada hoja, **3 fotos por hoja** y el Vo.Bo. en el lugar libre de la última hoja. El **logo del cliente** (a la izquierda del encabezado) se elige en **Ajustes → Formato → Logo del cliente**; el de la derecha es el logo de los informes del inicio. Se sincroniza igual que las notas, en la misma pestaña de la hoja; con el `Codigo.gs` de la v43 la hoja agrega la columna **Tipo**.
 
