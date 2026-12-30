@@ -509,6 +509,17 @@ async function revisarEntorno({lsOk, persist, fotos, sinFotos}){
   try{ navigator.storage?.persist?.(); }catch{}
 }
 
+/* Aviso fijo cuando el teléfono no pudo guardar (almacenamiento lleno o bloqueado): así no se pierde nada en silencio,
+   aunque el cambio venga de un borrado, de los ajustes o de lo que llega del equipo. */
+function falloGuardado(){
+  let d = document.querySelector(".fallo-guardado");
+  if (!d){
+    d = document.createElement("div"); d.className = "fallo-guardado"; d.setAttribute("role", "alert");
+    d.innerHTML = `<b>No se pudo guardar en este teléfono.</b> El almacenamiento está lleno o bloqueado: descarga un respaldo (Ajustes) y libera espacio. <button type="button" class="linkbtn">Cerrar</button>`;
+    d.querySelector("button").onclick = () => d.remove();
+    document.body.append(d);
+  }
+}
 function avisoBorrador(){ const n=$("#draftNote"); n.textContent="Se recuperó la captura que tenías en proceso."; n.classList.remove("hidden"); setTimeout(()=>n.classList.add("hidden"),6000); }
 const nuevoId = letra => letra + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
@@ -924,5 +935,5 @@ const PAGINA = 200;
 return {verMas, PAGINA, LOGO, logo, vigilarVersion, $, esc, num, pct, fx, fdate, isoLocal, nowLocal, stamp, download, descargarCSV, estado,
   fotosDB, capturaFoto, reducir, visorFotos, DRAFT_KEY, pestanas, grafica, svgGrafica, horaCaptura, marcaHora,
   cssInforme, docInforme, figurasInforme, accionesInforme,
-  respaldo, renderUso, revisarEntorno, avisoBorrador, nuevoId, compartir, syncConfig, BITACORAS, nivelEn, aplicarAccesos};
+  respaldo, renderUso, revisarEntorno, avisoBorrador, falloGuardado, nuevoId, compartir, syncConfig, BITACORAS, nivelEn, aplicarAccesos};
 })();

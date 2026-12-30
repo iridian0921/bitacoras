@@ -289,7 +289,7 @@ function load(){
   sortL();
 }
 /* Todo cambio de medidores, límites o lecturas pasa por aquí, así que también invalida los cálculos guardados. */
-function persist(){ calcCache = new WeakMap(); idx = null; try{ localStorage.setItem(LS, JSON.stringify({equipos, lecturas, cfg:P})); return true; }catch{ return false; } }
+function persist(){ calcCache = new WeakMap(); idx = null; try{ localStorage.setItem(LS, JSON.stringify({equipos, lecturas, cfg:P})); return true; }catch{ Comun.falloGuardado(); return false; } }
 const sortL = () => { idx = null; calcCache = new WeakMap(); return lecturas.sort((a, b) => b.ts.localeCompare(a.ts) || String(b.id).localeCompare(String(a.id))); };
 const eqById = id => equipos.find(e => e.id === id) || null;
 const eqName = e => e ? `${e.tag}${e.desc ? " · " + e.desc : ""}` : "(medidor borrado)";
@@ -648,7 +648,8 @@ $("#eqSave").onclick = () => {
   d.hilos = d.hilos === 4 ? 4 : 3;
   if (editId){ Object.assign(eqById(editId), d, {upd:Date.now()}); st.textContent = "Medidor actualizado."; }
   else { const e = {id:Comun.nuevoId("e"), ...d, upd:Date.now()}; equipos.push(e); if (!selEq) selEq = e.id; st.textContent = `${d.tag} agregado.`; }
-  persist(); resetEqForm(); renderAll(); renderChecks(); sync.sincronizar();
+  if (!persist()){ estado(st, "No se pudo guardar en el teléfono: almacenamiento lleno o bloqueado. Descarga un respaldo y libera espacio.", true); return; }
+  resetEqForm(); renderAll(); renderChecks(); sync.sincronizar();
 };
 
 /* ================= resumen ================= */

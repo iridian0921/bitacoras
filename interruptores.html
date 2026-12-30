@@ -325,7 +325,7 @@ function load(){
   sortL();
 }
 /* Todo cambio de equipos, límites o lecturas pasa por aquí, así que también invalida los cálculos guardados. */
-function persist(){ calcCache = new WeakMap(); try{ localStorage.setItem(LS, JSON.stringify({equipos, lecturas, cfg:P})); return true; }catch{ return false; } }
+function persist(){ calcCache = new WeakMap(); try{ localStorage.setItem(LS, JSON.stringify({equipos, lecturas, cfg:P})); return true; }catch{ Comun.falloGuardado(); return false; } }
 const sortL = () => lecturas.sort((a,b)=>b.ts.localeCompare(a.ts) || String(b.id).localeCompare(String(a.id)));
 const eqById = id => equipos.find(e=>e.id===id) || null;
 const eqName = e => e ? `${e.tag}${e.tablero?" · "+e.tablero:""}` : "(equipo borrado)";
@@ -618,7 +618,8 @@ $("#eqSave").onclick = () => {
     ig: gf && ig.join() !== igDef(In).join() ? ig : null};
   if (editId){ Object.assign(eqById(editId), data, {upd:Date.now()}); st.textContent = "Interruptor actualizado."; }
   else { const e = {id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), ...data, base:null, upd:Date.now()}; equipos.push(e); if (!selEq) selEq = e.id; st.textContent = `${tag} agregado.`; }
-  persist(); resetEqForm(); renderAll(); renderTU(); sync.sincronizar();
+  if (!persist()){ estado(st, "No se pudo guardar en el teléfono: almacenamiento lleno o bloqueado. Descarga un respaldo y libera espacio.", true); return; }
+  resetEqForm(); renderAll(); renderTU(); sync.sincronizar();
 };
 
 /* ================= resumen ================= */

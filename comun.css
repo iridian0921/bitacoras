@@ -188,3 +188,7 @@ body.bloqueada{overflow:hidden}
 
 /* Miniatura que no se pudo bajar: muestra el aviso en lugar de una imagen rota. */
 img.sinfoto{display:flex;align-items:center;justify-content:center;min-height:120px;padding:12px;text-align:center;font-size:13px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:8px;cursor:pointer}
+
+/* Aviso de que el teléfono no pudo guardar. */
+.fallo-guardado{position:fixed;left:12px;right:12px;bottom:12px;z-index:900;max-width:640px;margin:0 auto;padding:12px 14px;border-radius:10px;background:#b4390f;color:#fff;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.fallo-guardado .linkbtn{color:#fff;text-decoration:underline;margin-left:6px}
