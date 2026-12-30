@@ -389,7 +389,7 @@ function load(){
     P = armarCfg(o.cfg || {}); reemplazos = o.lecturas || []; resumenes = o.equipos || [];
   }catch{ lsOk = false; P = armarCfg({}); }
 }
-function persist(){ try{ localStorage.setItem(LS, JSON.stringify({cfg:P, lecturas:reemplazos, equipos:resumenes})); return true; }catch{ return false; } }
+function persist(){ try{ localStorage.setItem(LS, JSON.stringify({cfg:P, lecturas:reemplazos, equipos:resumenes})); return true; }catch{ Comun.falloGuardado(); return false; } }
 let L = null;
 const modeloDe = clave => P.asign[clave] || "M1";
 const fichaDe = clave => P.modelos[modeloDe(clave)] || {};

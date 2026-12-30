@@ -203,7 +203,7 @@ function load(){
   catch{ lsOk = false; }
   ordenar();
 }
-function persist(){ try{ localStorage.setItem(LS, JSON.stringify({notas, cfg:P})); return true; }catch{ return false; } }
+function persist(){ try{ localStorage.setItem(LS, JSON.stringify({notas, cfg:P})); return true; }catch{ Comun.falloGuardado(); return false; } }
 const ordenar = () => notas.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || String(b.ts).localeCompare(String(a.ts)));
 const notaPorId = id => notas.find(n => n.id === id) || null;
 const fotos = Comun.fotosDB("bitacora-notas-fotos");
@@ -213,8 +213,11 @@ const hoyISO = () => Comun.isoLocal().slice(0, 10);
 const fechaTxt = f => /^\d{4}-\d{2}-\d{2}$/.test(f || "") ? f.split("-").reverse().join("/") : (f || "");
 const clon = o => JSON.parse(JSON.stringify(o));
 const META = ["srv", "srvUpd", "imgSrv", "foto", "fotoSrv", "autor", "editor", "upd"];
-/* Lo que se compara para saber si hay cambios sin guardar. */
-const contenido = n => { const c = clon(n); META.forEach(k => delete c[k]); for (const s of SECS) c.sec[s.k] = (c.sec[s.k] || []).map(x => x.trim()).filter(Boolean); return JSON.stringify(c); };
+/* Lo que se compara para saber si hay cambios sin guardar: el documento tal como quedaría al guardarlo (sin espacios
+   sobrantes ni renglones vacíos) y con las llaves en orden fijo. Así un espacio al final que el teclado agrega solo,
+   o un documento de otro teléfono con los mismos datos en otro orden, no aparecen como «cambios sin guardar». */
+const ordenado = x => Array.isArray(x) ? x.map(ordenado) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map(k => [k, ordenado(x[k])])) : x;
+const contenido = n => "2:" + JSON.stringify(ordenado(limpia(paraEditar(n))));
 
 function nueva(tipo = "nota"){
   const u = P.ult || {};
@@ -915,7 +918,7 @@ $("#editor").addEventListener("click", e => { const im = e.target.closest("img.s
   let d = null; try{ d = JSON.parse(localStorage.getItem(LSD) || "null"); }catch{}
   if (d?.ed?.id && d.ed.sec){
     ed = paraEditar(d.ed); baseId = d.baseId && notaPorId(d.baseId) ? d.baseId : null;
-    edBase = baseId ? (d.edBase ?? contenido(notaPorId(baseId))) : null;
+    edBase = baseId ? (String(d.edBase || "").startsWith("2:") ? d.edBase : contenido(notaPorId(baseId))) : null;   // borrador de una versión anterior: se vuelve a calcular
     // imágenes de un borrador que no son de ninguna nota guardada: se borran si se descarta
     const guardadas = new Set(notas.flatMap(imagenes)); imagenes(ed).filter(k => !guardadas.has(k)).forEach(k => pendDel.add(k));
     (Array.isArray(d.pend) ? d.pend : []).filter(k => !guardadas.has(k)).forEach(k => pendDel.add(k));

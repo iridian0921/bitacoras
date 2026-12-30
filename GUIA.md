@@ -62,7 +62,7 @@ Si solo tienes CSV exportados de la bitácora de UPS: **Ajustes → Importar CSV
 ## 7. Publicar una actualización
 
 1. Sube los archivos nuevos al repositorio (Add file → Upload files, reemplazan a los anteriores).
-2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v47";` por el siguiente (`"bitacoras-v48"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
+2. En `sw.js` cambia el número de `const VERSION = "bitacoras-v48";` por el siguiente (`"bitacoras-v49"`, y así sucesivamente). Sin este cambio, los teléfonos seguirán usando la copia guardada.
 3. En el teléfono, abre la app con internet. Cuando termine de descargar la versión nueva aparece abajo el aviso **"Hay una versión nueva de la app"**: toca **Actualizar**. Tus datos no se tocan. La pantalla de inicio muestra la versión instalada.
 4. Si el teléfono se queda con una versión vieja, abre en Chrome `https://tuusuario.github.io/bitacoras/reparar.html` y toca **Reparar ahora** (también está el botón **Reparar actualización** en la pantalla de inicio). Vuelve a descargar el programa sin borrar lecturas, fotos ni ajustes. Esa página siempre se baja del servidor, aunque la copia del teléfono esté atorada, y muestra un diagnóstico que puedes copiar.
 
@@ -155,6 +155,7 @@ Mientras escribes se guarda un borrador: si se cierra la app, al volver sigue ah
 ## Notas
 
 - Si borras los datos de Chrome o desinstalas la app, se borran las lecturas. Por eso el respaldo semanal.
+- Si el teléfono no puede guardar (almacenamiento lleno o bloqueado), aparece abajo un aviso rojo: descarga un respaldo y libera espacio antes de seguir capturando.
 - Cada bitácora guarda sus datos por separado; no se mezclan.
 - **Logo de los informes:** en el inicio, tarjeta «Logo de los informes» → «Elegir logo» (PNG o JPG; se reduce solo). Sale en la cabecera de los informes de todas las bitácoras, en pantalla, PDF y HTML. Se guarda en ese teléfono; cada teléfono elige el suyo y no se sincroniza.
 - Antes de usarla con información del sitio, confirma con tu supervisor que está permitido registrar estos datos en un teléfono.

@@ -225,7 +225,7 @@ function load(){
   catch{ lsOk = false; }
   cambioParametros(); sortR();
 }
-function persist(){ try{ localStorage.setItem(LS, JSON.stringify({lecturas:readings, cfg:P})); return true; }catch{ return false; } }
+function persist(){ try{ localStorage.setItem(LS, JSON.stringify({lecturas:readings, cfg:P})); return true; }catch{ Comun.falloGuardado(); return false; } }
 const sortR = () => readings.sort((a,b)=>b.ts.localeCompare(a.ts) || String(b.id).localeCompare(String(a.id)));
 
 const fotos = Comun.fotosDB("bitacora-ups-fotos");
