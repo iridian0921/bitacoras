@@ -152,7 +152,7 @@ function visorFotos(fotos, cont){
   cont.addEventListener("click", async e => {
     const b = e.target.closest("[data-foto]"); if (!b) return;
     const blob = await fotos.get(b.dataset.foto);
-    if (!blob){ alert("La foto no está en este navegador."); return; }
+    if (!blob){ alert(fotos.error || "La foto no está en este navegador."); return; }
     if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
     img.dataset.url = URL.createObjectURL(blob); img.src = img.dataset.url; dlg.showModal();
   });
@@ -631,8 +631,15 @@ function compartir(o){
       const r = await llamarScript(cfg, {accion:"foto", bitacora:o.bitacora, id});
       const b = new Blob([b64ABytes(r.b64)], {type:r.tipo || "image/jpeg"});
       try{ await o.fotos.put(id, b); }catch{}
+      o.fotos.error = "";
       return b;
-    }catch{ return null; }
+    }catch(e){
+      // por qué no se pudo: lo muestra el visor al tocar la foto
+      o.fotos.error = navigator.onLine === false ? "Sin señal: la foto se bajará cuando vuelva."
+        : /todavía no está en Drive/.test(e.message) ? "Esta foto todavía no está en Drive: quien la capturó debe abrir la app con señal para terminar de subirla."
+        : "No se pudo bajar la foto del servidor. Inténtalo de nuevo en un momento.";
+      return null;
+    }
   };
 
   const porSubir = r => !r.srv || (!!o.editable && (r.srvUpd || 0) !== (r.upd || 0));

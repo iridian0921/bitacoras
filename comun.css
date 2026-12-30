@@ -185,3 +185,6 @@ input.clave{-webkit-text-security:disc;text-security:disc}
 .sin-acceso .card{max-width:420px}
 body.bloqueada{overflow:hidden}
 .usuarios select{min-width:84px}
+
+/* Miniatura que no se pudo bajar: muestra el aviso en lugar de una imagen rota. */
+img.sinfoto{display:flex;align-items:center;justify-content:center;min-height:120px;padding:12px;text-align:center;font-size:13px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:8px;cursor:pointer}
