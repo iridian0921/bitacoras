@@ -373,10 +373,40 @@ function pintarSec(k){
 }
 function crecer(cont = document){ cont.querySelectorAll(".punto textarea, #dg-actividad").forEach(t => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }); }
 
+/* Miniatura de una foto o firma. Las que no están en el teléfono se bajan del servidor de dos en dos y con
+   reintentos, como en el informe: pedirlas todas a la vez hacía que Apps Script rechazara varias y salían rotas. */
+const cola = [], bajando = new Map(); let activas = 0;
+function enCola(fn){ return new Promise(res => { cola.push([fn, res]); seguirCola(); }); }
+function seguirCola(){
+  while (activas < 2 && cola.length){
+    const [fn, res] = cola.shift(); activas++;
+    fn().then(res, () => res(null)).finally(() => { activas--; seguirCola(); });
+  }
+}
+async function bajar(k){
+  for (let i = 0; i < 3; i++){
+    const b = await fotos.get(k); if (b) return b;
+    if (!fotos.remoto || navigator.onLine === false) break;
+    await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+  }
+  return null;
+}
 async function urlDe(k){
   if (urls.has(k)) return urls.get(k);
-  const b = await fotos.get(k); if (!b) return "";
-  const u = URL.createObjectURL(b); urls.set(k, u); return u;
+  if (!bajando.has(k)) bajando.set(k, (async () => {
+    const b = await fotos.getLocal(k) || await enCola(() => bajar(k));
+    if (!b) return "";
+    const u = URL.createObjectURL(b); urls.set(k, u); return u;
+  })().finally(() => bajando.delete(k)));
+  return bajando.get(k);
+}
+/* Pone la miniatura; si no se pudo bajar, deja un aviso en su lugar (no una imagen rota). */
+async function miniatura(im){
+  const u = await urlDe(im.dataset.k);
+  if (!im.isConnected) return;
+  if (u){ im.src = u; im.classList.remove("sinfoto"); return; }
+  im.removeAttribute("src"); im.classList.add("sinfoto");
+  im.alt = navigator.onLine === false ? "Sin señal: la foto se baja al volver" : "No se pudo bajar: toca para reintentar";
 }
 function pintarFotos(){
   const F = ed.fotos, g = $("#fotosg");
@@ -384,7 +414,7 @@ function pintarFotos(){
     <input class="plain" data-pie="${i}" value="${esc(f.pie || "")}" list="dl-pie" autocomplete="off" placeholder="${esRep(ed) ? "Ej. Se realiza reapriete de terminales." : "Pie de foto (opcional)"}" aria-label="Descripción de la foto ${i + 1}">
     <div class="row"><span class="muted">Foto ${i + 1}</span><span class="row" style="gap:4px"><button type="button" class="ib" data-acc="fup" data-i="${i}" aria-label="Mover antes"${i === 0 ? " disabled" : ""}>←</button><button type="button" class="ib" data-acc="fdn" data-i="${i}" aria-label="Mover después"${i === F.length - 1 ? " disabled" : ""}>→</button><button type="button" class="ib x" data-acc="fdel" data-i="${i}" aria-label="Quitar foto">✕</button></span></div></div>`).join("")
     : `<p class="muted" style="grid-column:1/-1;margin:0">Sin fotos todavía.</p>`;
-  g.querySelectorAll("img[data-k]").forEach(async im => { im.src = await urlDe(im.dataset.k) || ""; if (!im.src) im.alt = "Foto no disponible en este teléfono"; });
+  g.querySelectorAll("img[data-k]").forEach(miniatura);
 }
 const firmasVisibles = () => esRep(ed) ? [1] : [0, 1];
 const firmaTxt = i => esRep(ed) ? "Vo.Bo." : FIRMA_TXT[i];
@@ -396,7 +426,7 @@ function pintarFirmas(){
       ${f.k ? `<button type="button" class="linkbtn" data-acc="fquitar" data-i="${i}">Quitar firma</button>` : ""}</div>
     <div class="fmt"><label for="fn-${i}">Nombre</label><input class="plain" id="fn-${i}" data-firma="${i}" data-c="nombre" value="${esc(f.nombre)}" list="dl-fnom" placeholder="Ing. Nombre Apellido" autocomplete="off">
     <label for="fc-${i}">Cargo</label><input class="plain" id="fc-${i}" data-firma="${i}" data-c="cargo" value="${esc(f.cargo)}" list="dl-fcar" placeholder="${esRep(ed) ? "Ej. Supervisor electromecánico CTOS I" : "Ej. Monitorista BMS CTOS I"}" autocomplete="off"></div></div>`).join("");
-  $("#firmasg").querySelectorAll("img[data-k]").forEach(async im => { im.src = await urlDe(im.dataset.k) || ""; });
+  $("#firmasg").querySelectorAll("img[data-k]").forEach(miniatura);
   firmasVisibles().forEach(revisarFirmaGuardada);
 }
 /* Cada persona puede reutilizar su última firma en este teléfono. */
@@ -876,6 +906,8 @@ const sync = Comun.compartir({bitacora:"notas", fotos, editable:true, imagenes,
 /* ================= arranque ================= */
 const tabs = Comun.pestanas({lst:renderLista, inf:llenarSelect, cap:() => crecer()});
 Comun.visorFotos(fotos, $("#editor"));
+// una miniatura que no se pudo bajar: al tocarla se vuelve a intentar (el visor la abre si ya llegó)
+$("#editor").addEventListener("click", e => { const im = e.target.closest("img.sinfoto"); if (im){ im.alt = "Bajando…"; miniatura(im); } });
 (async () => {
   load();
   await Comun.revisarEntorno({lsOk, persist, fotos, sinFotos:"Este navegador no permite guardar fotos al abrir el archivo así. El texto sí se guarda."});
